@@ -1,0 +1,16 @@
+# Audit Index
+
+Kumpulan audit arsitektur HelpMet (hardware → firmware → AI → web). Tiap audit satu note, nomornya urut. Temuan pakai checklist biar bisa di-track sampai beres.
+
+**Level:** 🔴 Critical (bisa bikin sistem gagal ngelindungin / kena nilai besar) · 🟠 Major (bakal ketemu pas testing) · 🟡 Minor (polish / poin proposal)
+
+| # | Tanggal | Scope | Temuan | Status |
+|---|---|---|---|---|
+| 01 | 1 Des 2026 | Arsitektur sistem end-to-end (dari dokumen desain, belum ada kode) | 6 🔴 · 7 🟠 · 7 🟡 | Open |
+
+- [[Audit 01 - Arsitektur Sistem]]
+
+## Cara pakai
+- Audit baru → bikin `Audit NN - <scope>.md`, tambah baris di tabel atas.
+- Temuan yang udah beres → centang `[x]` di note audit-nya + tulis di mana fix-nya (note / commit).
+- Audit berikutnya cek ulang temuan yang masih open dari audit sebelumnya.

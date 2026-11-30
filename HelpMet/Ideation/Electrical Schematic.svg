@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="900" viewBox="0 0 1620 900">
+<style>
+  .w{stroke:#111;stroke-width:1.6;fill:none;stroke-linejoin:round}
+  .c{stroke:#111;stroke-width:2;fill:none}
+  .r{stroke:#111;stroke-width:1.8;fill:#fff}
+  .box{stroke:#111;stroke-width:1.8;fill:#fffbe6}
+  .zone{stroke:#888;stroke-width:1.2;stroke-dasharray:8 5;fill:none}
+  .cable{stroke:#555;stroke-width:1.6;fill:none;stroke-dasharray:10 3}
+  .contact{stroke:#111;stroke-width:1.6;fill:none;stroke-dasharray:3 3}
+  .dot{fill:#111}
+  text{font-family:Consolas,'DejaVu Sans Mono',monospace;font-size:12px;fill:#111}
+  .ref{font-weight:bold}
+  .val{font-size:11px;fill:#333}
+  .net{fill:#1a4fa0;font-weight:bold}
+  .note{fill:#666;font-size:10px}
+  .zl{fill:#666;font-size:13px;font-weight:bold}
+  .pin{font-size:11px}
+  .title{font-size:16px;font-weight:bold}
+  .hd{font-weight:bold}
+</style>
+<defs>
+  <g id="gnd"><path d="M0,0 V6 M-9,6 H9 M-6,10 H6 M-3,14 H3" stroke="#111" stroke-width="1.6" fill="none"/></g>
+  <g id="nc"><path d="M-5,-5 L5,5 M5,-5 L-5,5" stroke="#111" stroke-width="1.6"/></g>
+</defs>
+<rect width="1620" height="900" fill="#fff"/>
+
+<!-- ================= ZONES ================= -->
+<rect class="zone" x="30" y="70" width="238" height="200"/>
+<text class="zl" x="40" y="90">BATTERY PACK (lepas-pasang)</text>
+<rect class="zone" x="275" y="70" width="777" height="670"/>
+<text class="zl" x="285" y="90">POD (belakang shell)</text>
+<rect class="zone" x="1100" y="430" width="480" height="310"/>
+<text class="zl" x="1110" y="450">HEADBAND CLIP</text>
+
+<!-- ================= BATTERY PACK ================= -->
+<!-- BT1 cell -->
+<path class="w" d="M140,150 H90 V165"/>
+<line class="c" x1="72" y1="165" x2="108" y2="165"/>
+<line x1="81" y1="175" x2="99" y2="175" stroke="#111" stroke-width="3.5"/>
+<path class="w" d="M90,175 V220 H140"/>
+<text x="62" y="162">+</text>
+<text class="ref" x="36" y="252">BT1</text><text class="val" x="64" y="252">LiPo 1S ±500mAh</text>
+<!-- protection PCB -->
+<rect class="box" x="140" y="130" width="90" height="105"/>
+<text class="pin" x="144" y="147">B+</text><text class="pin" x="144" y="216">B−</text>
+<text class="pin" x="212" y="147">P+</text><text class="pin" x="212" y="216">P−</text>
+<text class="ref" x="185" y="176" text-anchor="middle">PCM</text>
+<text class="val" x="185" y="192" text-anchor="middle">DW01A+</text>
+<text class="val" x="185" y="206" text-anchor="middle">8205A</text>
+<!-- pads -->
+<path class="w" d="M230,150 H255"/><path class="w" d="M230,220 H255"/>
+<rect x="255" y="145" width="10" height="10" fill="#c9a227" stroke="#111"/>
+<rect x="255" y="180" width="10" height="10" fill="#c9a227" stroke="#111"/>
+<rect x="255" y="215" width="10" height="10" fill="#c9a227" stroke="#111"/>
+<text class="note" x="236" y="141">PAD+</text>
+<text class="note" x="238" y="177">ID</text>
+<text class="note" x="236" y="211">PAD−</text>
+<!-- contact interface -->
+<path class="contact" d="M265,150 H280 M265,185 H280 M265,220 H280"/>
+
+<!-- pack notes -->
+<text class="note" x="36" y="298">Pad = sisi target (flat) konektor</text>
+<text class="note" x="36" y="312">pogo 3P, dilem di jendela kontak</text>
+<text class="note" x="36" y="326">Pack Floor. Polaritas dikunci oleh</text>
+<text class="note" x="36" y="340">posisi snap arm (pack gak bisa</text>
+<text class="note" x="36" y="354">masuk kebalik).</text>
+
+<!-- ================= J1 POGO ================= -->
+<rect class="box" x="280" y="130" width="30" height="105"/>
+<text class="ref" x="282" y="124">J1</text>
+<text class="pin" x="290" y="154">2</text><text class="pin" x="290" y="189">3</text><text class="pin" x="290" y="224">1</text>
+<use href="#nc" x="320" y="185"/><path class="w" d="M310,185 H320"/>
+<path class="w" d="M310,220 H330 V235"/><use href="#gnd" x="330" y="235"/>
+<text class="val" x="282" y="268">J1 pogo 3P 2.54mm</text>
+
+<!-- ================= POWER ================= -->
+<path class="w" d="M310,150 H612"/>
+<text class="net" x="318" y="143">VBAT</text>
+<circle class="dot" cx="370" cy="150" r="3"/>
+<circle class="dot" cx="430" cy="150" r="3"/>
+<circle class="dot" cx="490" cy="150" r="3"/>
+<!-- C1 bulk -->
+<path class="w" d="M370,150 V185"/>
+<line class="c" x1="358" y1="185" x2="382" y2="185"/>
+<path class="c" d="M358,196 Q370,189 382,196"/>
+<path class="w" d="M370,192 V225"/><use href="#gnd" x="370" y="225"/>
+<text x="350" y="183" class="val">+</text>
+<text class="ref" x="386" y="200">C1</text><text class="val" x="386" y="214">220µ</text>
+<!-- C2 -->
+<path class="w" d="M430,150 V185"/>
+<line class="c" x1="418" y1="185" x2="442" y2="185"/>
+<line class="c" x1="418" y1="193" x2="442" y2="193"/>
+<path class="w" d="M430,193 V225"/><use href="#gnd" x="430" y="225"/>
+<text class="ref" x="446" y="200">C2</text><text class="val" x="446" y="214">10µ</text>
+<!-- R1/R2 divider -->
+<path class="w" d="M490,150 V170"/>
+<rect class="r" x="483" y="170" width="14" height="40"/>
+<path class="w" d="M490,210 V250"/>
+<rect class="r" x="483" y="250" width="14" height="40"/>
+<path class="w" d="M490,290 V310"/><use href="#gnd" x="490" y="310"/>
+<circle class="dot" cx="490" cy="235" r="3"/>
+<text class="ref" x="502" y="186">R1</text><text class="val" x="502" y="200">100k</text>
+<text class="ref" x="502" y="266">R2</text><text class="val" x="502" y="280">100k</text>
+<!-- C3 -->
+<path class="w" d="M490,235 H560 V262"/>
+<line class="c" x1="548" y1="262" x2="572" y2="262"/>
+<line class="c" x1="548" y1="270" x2="572" y2="270"/>
+<path class="w" d="M560,270 V310"/><use href="#gnd" x="560" y="310"/>
+<circle class="dot" cx="560" cy="235" r="3"/>
+<text class="ref" x="576" y="280">C3</text><text class="val" x="576" y="294">100n</text>
+<path class="w" d="M560,235 H590"/>
+<text class="net" x="594" y="239">VBAT_SENSE</text>
+<!-- D1 Schottky -->
+<polygon points="612,140 612,160 632,150" class="r"/>
+<path class="c" d="M627,143 V139 H632 V161 H637 V157"/>
+<path class="w" d="M632,150 H740"/>
+<text class="ref" x="600" y="128">D1</text><text class="val" x="622" y="128">B5819W</text>
+<text class="net" x="684" y="143">5V_IN</text>
+
+<!-- ================= U1 ESP32-C3 SUPER MINI ================= -->
+<rect class="box" x="760" y="125" width="180" height="295"/>
+<text class="ref" x="760" y="118">U1</text>
+<text class="val" x="782" y="118">ESP32-C3 Super Mini</text>
+<text class="hd" x="850" y="262" text-anchor="middle">ESP32-C3</text>
+<text class="hd" x="850" y="278" text-anchor="middle">SUPER MINI</text>
+<text class="val" x="850" y="302" text-anchor="middle">LDO 3V3 onboard</text>
+<text class="val" x="850" y="316" text-anchor="middle">(ME6211)</text>
+<!-- left pins -->
+<g class="w">
+  <path d="M740,150 H760"/><path d="M740,185 H760"/><path d="M740,220 H760"/><path d="M740,255 H760"/>
+  <path d="M740,290 H760"/><path d="M740,325 H760"/><path d="M740,360 H760"/><path d="M740,395 H760"/>
+</g>
+<text class="pin" x="766" y="154">5V</text>
+<text class="pin" x="766" y="189">GND</text>
+<text class="pin" x="766" y="224">3V3</text>
+<text class="pin" x="766" y="259">GPIO4</text>
+<text class="pin" x="766" y="294">GPIO3</text>
+<text class="pin" x="766" y="329">GPIO2</text>
+<text class="pin" x="766" y="364">GPIO1</text>
+<text class="pin" x="766" y="399">GPIO0</text>
+<path class="w" d="M740,185 H700"/><text class="net" x="696" y="189" text-anchor="end">GND</text>
+<path class="w" d="M740,220 H700"/><text class="net" x="696" y="224" text-anchor="end">3V3</text>
+<use href="#nc" x="740" y="255"/><text class="note" x="728" y="258" text-anchor="end">spare</text>
+<path class="w" d="M740,290 H700"/><text class="net" x="696" y="294" text-anchor="end">VBAT_SENSE</text>
+<use href="#nc" x="740" y="325"/><text class="note" x="728" y="328" text-anchor="end">strap</text>
+<path class="w" d="M740,360 H700"/><text class="net" x="696" y="364" text-anchor="end">IMU_INT</text>
+<use href="#nc" x="740" y="395"/><text class="note" x="728" y="398" text-anchor="end">spare (ADC)</text>
+<!-- right pins -->
+<g class="w">
+  <path d="M940,150 H960"/><path d="M940,185 H960"/><path d="M940,220 H960"/><path d="M940,255 H960"/>
+  <path d="M940,290 H960"/><path d="M940,325 H960"/><path d="M940,360 H960"/><path d="M940,395 H960"/>
+</g>
+<text class="pin" x="934" y="154" text-anchor="end">GPIO5</text>
+<text class="pin" x="934" y="189" text-anchor="end">GPIO6</text>
+<text class="pin" x="934" y="224" text-anchor="end">GPIO7</text>
+<text class="pin" x="934" y="259" text-anchor="end">GPIO8</text>
+<text class="pin" x="934" y="294" text-anchor="end">GPIO9</text>
+<text class="pin" x="934" y="329" text-anchor="end">GPIO10</text>
+<text class="pin" x="934" y="364" text-anchor="end">GPIO20</text>
+<text class="pin" x="934" y="399" text-anchor="end">GPIO21</text>
+<path class="w" d="M960,150 H985"/><text class="net" x="989" y="154">BTN</text>
+<path class="w" d="M960,185 H985"/><text class="net" x="989" y="189">SDA</text>
+<path class="w" d="M960,220 H985"/><text class="net" x="989" y="224">SCL</text>
+<use href="#nc" x="960" y="255"/><text class="note" x="972" y="258">LED/strap</text>
+<use href="#nc" x="960" y="290"/><text class="note" x="972" y="293">BOOT/strap</text>
+<path class="w" d="M960,325 H985"/><text class="net" x="989" y="329">MOT_PWM</text>
+<use href="#nc" x="960" y="360"/><text class="note" x="972" y="363">IR_INT (opt)</text>
+<use href="#nc" x="960" y="395"/><text class="note" x="972" y="398">TX debug</text>
+
+<!-- ================= SW1 BUTTON ================= -->
+<text class="net" x="320" y="470" text-anchor="middle">3V3</text>
+<path class="w" d="M320,476 V490"/>
+<rect class="r" x="313" y="490" width="14" height="40"/>
+<path class="w" d="M320,530 V579"/>
+<circle class="dot" cx="320" cy="560" r="3"/>
+<path class="w" d="M320,560 H370"/><text class="net" x="374" y="564">BTN</text>
+<circle cx="320" cy="582" r="3" fill="#fff" stroke="#111" stroke-width="1.6"/>
+<circle cx="320" cy="618" r="3" fill="#fff" stroke="#111" stroke-width="1.6"/>
+<path class="c" d="M321,615 L338,588"/>
+<path class="w" d="M320,621 V640"/><use href="#gnd" x="320" y="640"/>
+<text class="ref" x="334" y="506">R3</text><text class="val" x="334" y="520">100k</text>
+<text class="ref" x="342" y="606">SW1</text><text class="val" x="342" y="620">tactile</text>
+<text class="note" x="290" y="684">power · I'm OK · SOS</text>
+<text class="note" x="290" y="698">aktif LOW, wake deep sleep</text>
+
+<!-- ================= U2 IMU ================= -->
+<rect class="box" x="540" y="470" width="130" height="215"/>
+<text class="ref" x="540" y="463">U2</text><text class="val" x="562" y="463">IMU</text>
+<g class="w">
+  <path d="M500,490 H540"/><path d="M500,515 H540"/><path d="M500,540 H540"/><path d="M500,565 H540"/>
+  <path d="M510,590 H540"/><path d="M510,615 H540"/><path d="M500,640 H540"/><path d="M500,665 H540"/>
+</g>
+<text class="pin" x="546" y="494">VCC</text>
+<text class="pin" x="546" y="519">GND</text>
+<text class="pin" x="546" y="544">SCL</text>
+<text class="pin" x="546" y="569">SDA</text>
+<text class="pin" x="546" y="594">XDA</text>
+<text class="pin" x="546" y="619">XCL</text>
+<text class="pin" x="546" y="644">AD0</text>
+<text class="pin" x="546" y="669">INT</text>
+<text class="hd" x="622" y="562" text-anchor="middle">GY-521</text>
+<text class="val" x="622" y="578" text-anchor="middle">MPU6050</text>
+<text class="val" x="622" y="598" text-anchor="middle">I2C 0x68</text>
+<text class="net" x="496" y="494" text-anchor="end">3V3</text>
+<text class="net" x="496" y="519" text-anchor="end">GND</text>
+<text class="net" x="496" y="544" text-anchor="end">SCL</text>
+<text class="net" x="496" y="569" text-anchor="end">SDA</text>
+<use href="#nc" x="510" y="590"/><use href="#nc" x="510" y="615"/>
+<text class="net" x="496" y="644" text-anchor="end">GND</text>
+<text class="net" x="496" y="669" text-anchor="end">IMU_INT</text>
+<text class="note" x="540" y="702">AD0→GND = addr 0x68</text>
+<text class="note" x="540" y="716">cabut LED power GY-521</text>
+
+<!-- ================= MOTOR DRIVER ================= -->
+<text class="net" x="890" y="478" text-anchor="middle">VBAT</text>
+<path class="w" d="M890,484 V500"/>
+<circle class="dot" cx="890" cy="500" r="3"/>
+<path class="w" d="M890,500 H980"/>
+<path class="w" d="M890,500 H830 V522"/>
+<!-- D2 flyback -->
+<line class="c" x1="820" y1="522" x2="840" y2="522"/>
+<polygon points="820,542 840,542 830,522" class="r"/>
+<path class="w" d="M830,542 V590 H890"/>
+<text class="ref" x="816" y="536" text-anchor="end">D2</text>
+<text class="val" x="816" y="550" text-anchor="end">1N4148W</text>
+<circle class="dot" cx="890" cy="590" r="3"/>
+<path class="w" d="M890,590 H920 V530 H980"/>
+<!-- Q1 N-MOSFET -->
+<path class="w" d="M890,590 V620 H872"/>
+<line class="c" x1="872" y1="612" x2="872" y2="628"/>
+<line class="c" x1="872" y1="632" x2="872" y2="648"/>
+<line class="c" x1="872" y1="652" x2="872" y2="668"/>
+<path class="w" d="M872,660 H890 V690"/><use href="#gnd" x="890" y="690"/>
+<path class="w" d="M872,640 H890 V660"/>
+<polygon points="873,640 882,635 882,645" class="dot"/>
+<line class="c" x1="864" y1="614" x2="864" y2="666"/>
+<path class="w" d="M850,640 H864"/>
+<text class="ref" x="902" y="684">Q1</text><text class="val" x="902" y="698">AO3400</text>
+<!-- gate network -->
+<text class="net" x="726" y="644" text-anchor="end">MOT_PWM</text>
+<path class="w" d="M730,640 H745"/>
+<rect class="r" x="745" y="633" width="40" height="14"/>
+<path class="w" d="M785,640 H850"/>
+<text class="ref" x="745" y="626">R4</text><text class="val" x="767" y="626">100Ω</text>
+<circle class="dot" cx="820" cy="640" r="3"/>
+<path class="w" d="M820,640 V655"/>
+<rect class="r" x="813" y="655" width="14" height="35"/>
+<path class="w" d="M820,690 V700"/><use href="#gnd" x="820" y="700"/>
+<text class="ref" x="831" y="676">R5</text><text class="val" x="831" y="690">100k</text>
+
+<!-- ================= J2 (pod side) ================= -->
+<rect class="box" x="980" y="485" width="30" height="180"/>
+<text class="ref" x="980" y="478">J2</text>
+<text class="pin" x="991" y="504">1</text><text class="pin" x="991" y="534">2</text><text class="pin" x="991" y="564">3</text>
+<text class="pin" x="991" y="594">4</text><text class="pin" x="991" y="624">5</text><text class="pin" x="991" y="654">6</text>
+<g class="w"><path d="M955,560 H980"/><path d="M955,590 H980"/><path d="M955,620 H980"/><path d="M955,650 H980"/></g>
+<text class="net" x="951" y="564" text-anchor="end">GND</text>
+<text class="net" x="951" y="594" text-anchor="end">3V3</text>
+<text class="net" x="951" y="624" text-anchor="end">SDA</text>
+<text class="net" x="951" y="654" text-anchor="end">SCL</text>
+
+<!-- ================= CABLE ================= -->
+<g class="cable">
+  <path d="M1010,500 H1140"/><path d="M1010,530 H1140"/><path d="M1010,560 H1140"/>
+  <path d="M1010,590 H1140"/><path d="M1010,620 H1140"/><path d="M1010,650 H1140"/>
+</g>
+<text class="note" x="1058" y="462">kabel</text><text class="note" x="1058" y="474">6-core</text>
+<text class="note" x="1060" y="497">MOT+</text><text class="note" x="1060" y="527">MOT−</text>
+<text class="note" x="1060" y="557">GND</text><text class="note" x="1060" y="587">3V3</text>
+<text class="note" x="1060" y="617">SDA</text><text class="note" x="1060" y="647">SCL</text>
+<text class="note" x="1110" y="706">kabel lewat bawah bibir helm,</text>
+<text class="note" x="1110" y="720">shell gak dibor</text>
+
+<!-- ================= HEADBAND ================= -->
+<rect class="box" x="1140" y="485" width="30" height="180"/>
+<text class="ref" x="1140" y="478">J3</text><text class="val" x="1140" y="680">JST-PH 6P</text>
+<!-- M1 motor -->
+<path class="w" d="M1170,500 H1210 V455 H1260 V472"/>
+<circle cx="1260" cy="490" r="18" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<text class="hd" x="1260" y="495" text-anchor="middle">M</text>
+<path class="w" d="M1170,530 H1260 V508"/>
+<text x="1244" y="470" class="val">+</text>
+<text class="ref" x="1290" y="486">M1</text>
+<text class="val" x="1290" y="500">coin ERM 10mm</text>
+<text class="val" x="1290" y="514">3V ~80mA</text>
+<!-- U3 VCNL4040 -->
+<g class="w">
+  <path d="M1170,560 H1350"/><path d="M1170,590 H1350"/><path d="M1170,620 H1350"/><path d="M1170,650 H1350"/>
+  <path d="M1330,680 H1350"/>
+</g>
+<use href="#nc" x="1330" y="680"/>
+<rect class="box" x="1350" y="545" width="130" height="150"/>
+<text class="ref" x="1350" y="538">U3</text><text class="val" x="1372" y="538">IR proximity</text>
+<text class="pin" x="1356" y="564">GND</text>
+<text class="pin" x="1356" y="594">VIN</text>
+<text class="pin" x="1356" y="624">SDA</text>
+<text class="pin" x="1356" y="654">SCL</text>
+<text class="pin" x="1356" y="684">INT</text>
+<text class="hd" x="1432" y="612" text-anchor="middle">VCNL4040</text>
+<text class="val" x="1432" y="628" text-anchor="middle">breakout</text>
+<text class="val" x="1432" y="644" text-anchor="middle">I2C 0x60</text>
+<text class="note" x="1350" y="712">jendela IR ngadep kepala → worn</text>
+
+<!-- ================= INFO PANEL ================= -->
+<rect x="1100" y="70" width="480" height="345" fill="#f6f7f9" stroke="#999" stroke-width="1.2"/>
+<text class="hd" x="1115" y="95">PIN MAP — U1 ESP32-C3 Super Mini</text>
+<line x1="1115" y1="104" x2="1565" y2="104" stroke="#bbb"/>
+<g>
+  <text x="1115" y="125">GPIO1</text><text class="net" x="1190" y="125">IMU_INT</text><text class="val" x="1290" y="125">motion/free-fall int, wake</text>
+  <text x="1115" y="145">GPIO3</text><text class="net" x="1190" y="145">VBAT_SENSE</text><text class="val" x="1290" y="145">ADC1_CH3, divider 1:2</text>
+  <text x="1115" y="165">GPIO5</text><text class="net" x="1190" y="165">BTN</text><text class="val" x="1290" y="165">aktif LOW, wake deep sleep</text>
+  <text x="1115" y="185">GPIO6</text><text class="net" x="1190" y="185">SDA</text><text class="val" x="1290" y="185">I2C bus (IMU + IR)</text>
+  <text x="1115" y="205">GPIO7</text><text class="net" x="1190" y="205">SCL</text><text class="val" x="1290" y="205">100–400 kHz</text>
+  <text x="1115" y="225">GPIO10</text><text class="net" x="1190" y="225">MOT_PWM</text><text class="val" x="1290" y="225">LEDC ~20 kHz → Q1</text>
+  <text x="1115" y="245">GPIO20</text><text class="val" x="1190" y="245">IR_INT</text><text class="val" x="1290" y="245">opsional (butuh kabel ke-7)</text>
+  <text x="1115" y="265">GPIO0/4</text><text class="val" x="1190" y="265">spare</text><text class="val" x="1290" y="265">GPIO0 = ADC cadangan TCRT5000</text>
+  <text x="1115" y="285">GPIO2/8/9</text><text class="val" x="1190" y="285">—</text><text class="val" x="1290" y="285">strapping, jangan dipakai</text>
+  <text x="1115" y="305">GPIO21</text><text class="val" x="1190" y="305">—</text><text class="val" x="1290" y="305">UART TX debug</text>
+</g>
+<line x1="1115" y1="318" x2="1565" y2="318" stroke="#bbb"/>
+<text class="val" x="1115" y="338">I2C: MPU6050 0x68 · VCNL4040 0x60</text>
+<text class="val" x="1115" y="356">Pull-up: 4.7k (GY-521) ∥ 10k (VCNL4040) ≈ 3.2k</text>
+<text class="val" x="1115" y="374">Rail: VBAT 3.0–4.2 V · 3V3 dari LDO onboard U1</text>
+<text class="val" x="1115" y="392">J1 pogo: 1=GND 2=VBAT 3=spare (pack ID/NTC)</text>
+
+<!-- ================= NOTES ================= -->
+<text class="hd" x="36" y="772">CATATAN</text>
+<text x="36" y="792">1. D1 ngeblok USB 5V biar gak nge-charge LiPo lewat pin 5V pas flashing dengan pack kepasang.</text>
+<text x="36" y="810">2. Motor 3V disupply VBAT (3.0–4.2 V): firmware set duty PWM ≈ 3.0 / VBAT biar motor gak overdrive.</text>
+<text x="36" y="828">3. Tahan tombol 3 s = soft-off (deep sleep, ±60 µA). Mati total = cabut pack.</text>
+<text x="36" y="846">4. Cabut LED power di Super Mini &amp; GY-521 (hemat ±2–4 mA). Cutoff low-battery di firmware: VBAT ≈ 3.4 V.</text>
+<text x="36" y="864">5. Q1, D1, D2, R1–R5, C1–C3 di satu perfboard kecil di dalam pod. C1 low-profile (polymer/tantalum) biar muat.</text>
+
+<!-- ================= TITLE BLOCK ================= -->
+<rect x="1100" y="760" width="480" height="125" fill="none" stroke="#111" stroke-width="1.8"/>
+<line x1="1100" y1="800" x2="1580" y2="800" stroke="#111"/>
+<text class="title" x="1115" y="787">HelpMet — Helmet Electronics</text>
+<text x="1115" y="822">Prototype demo (modul + perfboard)</text>
+<text x="1115" y="840">Rev 0.1 · 30 Nov 2026 · Sheet 1/1</text>
+<text x="1115" y="858">Hackvidia · Arkavidia 11.0</text>
+<text class="note" x="1115" y="876">Draft — belum diverifikasi di breadboard</text>
+</svg>

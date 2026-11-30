@@ -1,0 +1,19 @@
+﻿# Obsidian: plugin data holds the Local REST API key/certs; workspace is per-user UI state
+HelpMet/.obsidian/plugins/
+HelpMet/.obsidian/workspace.json
+HelpMet/.obsidian/workspace-mobile.json
+HelpMet/.trash/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Blender autosaves
+*.blend1
+*.blend2
+
+# Python
+__pycache__/
+*.pyc
+.venv/

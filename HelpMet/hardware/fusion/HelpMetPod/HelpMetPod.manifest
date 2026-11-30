@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "author": "HelpMet",
+  "description": {
+    "": "Generate draft pod helm HelpMet v0.2 (base + battery pack dengan snap arm + reference parts)"
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
