@@ -21,9 +21,9 @@ Architecture audits live in `HelpMet/Audit/`: `Audit Index.md` lists them; each 
 Tam (CS student at Binus). Communicates casually in Indonesian-English mix, prefers direct, informal replies. He's the team's hardware / signal-processing person.
 
 ## The idea: K3 smart helmet (HelpMet)
-- **Problem:** work safety (K3) in construction / warehousing — workers ending up beneath unsafe areas.
-- **Subtheme:** AI for Health & Wellbeing. Framing: *protect* workers, not surveil them.
-- **System:** CCTV + computer vision detects unsafe zones and alerts when a worker is beneath one; the alert goes to the worker's smart helmet.
+- **Problem:** work safety (K3) in construction (warehousing = roadmap expansion) — workers walking into unsafe areas.
+- **Subtheme:** AI for Health & Wellbeing. Framing: *protect* workers, not surveil them. No violation images are stored.
+- **System:** CCTV + computer vision (open-source model yihong1120/Construction-Hazard-Detection) detects hazards — drawn zones, safety-cone areas, heavy machinery, vehicles — and alerts when a worker is inside one; the alert goes to that worker's smart helmet. People without a hard hat are escalated to the K3 officer. Source of truth for proposal decisions: `HelpMet/Proposal/PRD Proposal.md`.
 - **Worker identification:** ArUco marker (helmet number) + tracking. IMU matching left for later.
 - **Helmet alert:** a single vibration pattern.
 - **Core helmet features (locked):** vibrate, impact detection, detect whether the helmet is being worn.

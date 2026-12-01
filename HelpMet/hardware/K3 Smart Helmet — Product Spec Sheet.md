@@ -1,23 +1,23 @@
 # K3 Smart Helmet — Product Spec Sheet
 
-Nov 29, 2026 · @tam
+Nov 29, 2026 · @tam · disinkronin ke [[PRD Proposal]] v2 (1 Des 2026)
 
 ## Ringkasan produk
 
-**HelpMet** adalah helm proyek pintar yang **bergetar dalam waktu kurang dari 1 detik** begitu CCTV ber-AI melihat pekerja masuk zona bahaya. Getarannya cuma dikirim ke helm pekerja yang bersangkutan, yang dikenali lewat marker ArUco di helmnya. Helmnya sendiri tidak memutuskan apa-apa: otaknya ada di CCTV + AI, helm cuma jadi "kurir alert" ke orang yang tepat.
+**HelpMet** adalah helm proyek pintar yang **bergetar dalam waktu kurang dari 1 detik** begitu CCTV ber-AI melihat pekerja masuk zona bahaya: zona yang digambar petugas K3, area yang dibatasi cone, atau radius di sekitar alat berat / kendaraan. Getarannya cuma dikirim ke helm pekerja yang bersangkutan, yang dikenali lewat marker ArUco di helmnya. Helmnya sendiri tidak memutuskan apa-apa: otaknya ada di CCTV + AI, helm cuma jadi "kurir alert" ke orang yang tepat.
 
 |  |  |
 | --- | --- |
 | Kompetisi | Hackvidia, Arkavidia 11.0 (HMIF ITB) |
 | Subtema | AI for Health & Wellbeing: melindungi pekerja, bukan mengawasi |
-| User utama | Pekerja konstruksi/gudang (pakai helm), petugas K3/mandor (dashboard) |
+| User utama | Pekerja konstruksi (pakai helm), petugas K3/mandor (dashboard). Gudang = ekspansi roadmap |
 | Identifikasi pekerja | ArUco marker di helm + tracking antar-frame, tanpa wajah |
 
 **Tiga fitur inti (wajib jalan saat demo):**
 
 | # | Fitur | Hardware | Output |
 | --- | --- | --- | --- |
-| 1 | Getar saat masuk zona bahaya | Coin vibration motor di headband dahi | Satu pola getar, < 1 detik setelah CV mendeteksi |
+| 1 | Getar saat masuk zona bahaya | Coin vibration motor di forehead clip (dahi) | Satu pola getar, < 1 detik setelah CV mendeteksi |
 | 2 | Deteksi benturan/jatuh | MPU6050 | Event `fall`, lalu SOS otomatis kalau tidak dibatalkan |
 | 3 | Deteksi helm dipakai atau tidak | VCNL4040 IR proximity di dahi + cek IMU | Event `helmet_on` / `helmet_off` |
 
@@ -39,11 +39,11 @@ Semua elektronik ada di pod belakang, kecuali motor getar dan VCNL4040 yang ada 
 | Sensor benturan | MPU6050 (GY-521), I2C 0x68, accel-only 100 Hz, interrupt ke GPIO1 |
 | Sensor helm dipakai | VCNL4040 IR proximity, I2C 0x60, dibaca tiap 1 detik, interrupt opsional ke GPIO20 |
 | Aktuator | Coin vibration motor 10 mm 3 V, lewat AO3400 MOSFET (PWM GPIO10) + diode flyback 1N4148 |
-| Input | 1 tombol tactile 12 mm di belakang pod: tekan singkat = ACK, tahan 3 detik = SOS |
-| Indikator | 1 LED status (GPIO4): terhubung, alert, baterai lemah |
+| Input | 1 tombol tactile 12 mm di belakang pod: tekan singkat = ACK / "saya OK", tahan 3 detik = SOS. **Tombol gak bisa matiin helm** |
+| Indikator | **Tidak ada LED.** Output cuma getar (1 Des) |
 | Baterai | Pack LiPo 1S **±500 mAh** + PCM, bisa dilepas, kontak 3 pogo pin, keyed (tidak bisa terpasang terbalik), nomor pack di housing |
 | Monitor baterai | Divider 100k/100k ke ADC GPIO3; < 3.5 V = `battery_low`, < 2.5 V = pack dilepas |
-| Power lain | Elco 470 µF di VSYS buat lonjakan arus TX WiFi, slide switch on/off |
+| Power lain | **LM66100 ideal diode** (VBAT → 5V, lindungi pack dari USB) + bulk cap 220 µF (470 µF kalau muat di CAD v5) buat lonjakan TX WiFi. **Gak ada saklar**: mati = cabut pack. Detail di [[Electrical Design]] |
 | Charging | **Tidak di helm.** Pack di-charge di dock 4-bay di pos (4× TP4056) |
 | Konektivitas | WiFi + MQTT ke broker Mosquitto lokal di site, jalan tanpa internet |
 | Ganti baterai | Pack dicabut, lalu helm mati dan reboot beberapa detik setelah pack baru masuk (supercap sengaja dihapus supaya pod kecil) |
@@ -57,11 +57,10 @@ Semua elektronik ada di pod belakang, kecuali motor getar dan VCNL4040 yang ada 
 | 20 | VCNL4040 INT | Opsional |
 | 10 | Gate AO3400 → motor | Gate 100 Ω, pull-down 100k |
 | 5 | Tombol ACK/SOS | Pull-up internal, aktif LOW, debounce 30 ms |
-| 4 | LED status | Resistor 330 Ω |
 | 3 | Pack sense | ADC1, divider 1:2 |
 | 8 | LED onboard | Strapping pin, cuma buat LED bawaan |
 
-GPIO2, 8, dan 9 adalah strapping pin, jadi tidak dipakai untuk perangkat eksternal. GPIO0 sekarang kosong karena supercap dihapus.
+GPIO2, 8, dan 9 adalah strapping pin, jadi tidak dipakai untuk perangkat eksternal. GPIO0 dan GPIO4 kosong (supercap dan LED status dihapus).
 
 ## Spek mekanik (CAD v5)
 
@@ -69,7 +68,7 @@ Pod + pack berukuran **61 × 33,8 × 21 mm** dan nonjol sekitar **22,5 mm** dari
 
 | Bagian | Ukuran (mm) | Material | Catatan |
 | --- | --- | --- | --- |
-| Pod (base + lid) | 61 × 33,8 × 13 (tanpa pack) | PETG | Lid juga jadi rail pack, blok pogo pin, area tombol + LED, nomor helm timbul |
+| Pod (base + lid) | 61 × 33,8 × 13 (tanpa pack) | PETG | Lid juga jadi rail pack, blok pogo pin, area tombol, nomor helm timbul. Lubang LED gak dipakai lagi |
 | Pack baterai | 45,6 × 27,6 × 7,2 | PETG | Lapisan paling luar pod. Geser masuk dari kiri, dikunci snap arm, nomor pack di cover |
 | Saddle | Footprint pod, tebal tengah 1,5 | PETG | Bawahnya ngikutin lengkung cangkang. Ditempel permanen ke pod (2 pin) dan ke helm (VHB) |
 | Forehead clip | 38 × 27,5 × 8 | TPU 95A | Motor getar + VCNL4040 dengan jendela IR, dijepit ke sweatband dahi |
@@ -83,7 +82,7 @@ Pod + pack berukuran **61 × 33,8 × 21 mm** dan nonjol sekitar **22,5 mm** dari
 - **Kabel 6 jalur dari pod ke forehead clip**: 2 buat motor, 4 buat I2C + power VCNL4040. Kabelnya lewat bawah brim lalu ngikutin strap suspensi
 - **Pack dicabut ke samping kiri**, karena kalau dicabut ke bawah, pack nabrak brim. Jalur tariknya sudah dicek di CAD, tidak kena cangkang
 
-**Marker ArUco:** dictionary `DICT_4X4_50`, ID = nomor helm, ukuran ≥ 8 × 8 cm termasuk border putih, stiker vinyl matte. Posisinya di atas (utama buat CCTV dari tinggi), kiri, kanan, depan, dan belakang di atas pod.
+**Marker ArUco:** dictionary `DICT_4X4_50`, ID = nomor helm (0–29), stiker vinyl matte. **Marker atas: kotak hitam ≥ 10 cm** (tanpa border putih; cek muat di puncak helm). Marker 8 cm yang lama (kotak hitam ±6 cm) cuma andal sampai ±3 m (hitungan di [[AI Design]] §7). Posisinya di atas (utama buat CCTV dari tinggi), kiri, kanan, depan, dan belakang di atas pod.
 
 **Print:** PETG 0,2 mm, 4 perimeter, infill 30% gyroid. TPU 95A buat clip dan gasket. Pod base dicetak dengan bukaan menghadap ke atas.
 
@@ -93,38 +92,44 @@ Pod + pack berukuran **61 × 33,8 × 21 mm** dan nonjol sekitar **22,5 mm** dari
 
 | Komponen | Spesifikasi |
 | --- | --- |
-| Deteksi orang | YOLOv8 (model pretrained, tidak dilatih dari awal) |
-| Zona bahaya | Poligon yang digambar petugas K3 di atas tampilan CCTV, bisa diaktif/nonaktifkan sesuai jadwal kerja. Contohnya di bawah crane/lifting, di bawah perancah, atau di tepi lantai terbuka |
-| Cek masuk zona | Point-in-polygon pada posisi pekerja |
+| Deteksi orang + bahaya | Satu model pretrained [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120, AGPL-3.0): `Person`, `NO-Hardhat`, `machinery`, `vehicle`, `Safety Cone`. Tidak dilatih dari awal |
+| Zona bahaya | (1) Poligon yang digambar petugas K3, bisa diaktif/nonaktifkan (tepi lantai terbuka, bawah perancah, galian). (2) Area dari kumpulan safety cone. (3) Radius di sekitar alat berat. (4) Radius di sekitar kendaraan |
+| Cek masuk zona | Foot point pekerja di dalam zona + hysteresis |
 | Identifikasi | Decode ArUco (OpenCV, `DICT_4X4_50`) + tracking antar-frame supaya ID tetap nempel waktu marker sempat ketutup |
 | Aturan alert | Helm getar selama pekerja masih di zona, berhenti setelah keluar. Satu pola getar untuk semua alert |
-| Fallback | Marker tidak kebaca: pakai ID terakhir dari tracking. Kalau tidak ada juga, alarm area / notifikasi ke petugas K3 |
-| Tanpa helm | Ada orang di zona tapi tidak ada marker di kepalanya: alert ke petugas K3 |
+| Fallback | Marker tidak kebaca: pakai ID terakhir dari tracking. Kalau tidak ada juga, eskalasi ke petugas K3 (alarm area = roadmap) |
+| Tanpa helm | `NO-Hardhat` di zona: eskalasi ke petugas K3 (buat menolong, bukan menegur) |
+| Privasi | Gak ada rekaman, gak ada snapshot kejadian. Cuma log event |
+
+Kontrak MQTT/HTTP lengkap ada di [[AI Design]] §5.8.
 
 **Firmware helm (ESP32-C3)**
 
-- State utama IDLE: kirim telemetry tiap 5 detik. State lain: ALERT (getar, tunggu ACK, ulang maksimal 3×, lalu kirim `no_ack`), FALL CHECK, SOS PENDING (10 detik buat batal), SOS SENT, OFFLINE (simpan event di buffer, reconnect)
-- Fall detection 3 tahap: free-fall, lalu impact > 3 g, lalu diam 2 detik
+- State utama IDLE: kirim telemetry tiap 5 detik. State lain: ALERT (getar selama heartbeat `helm/{id}/alert` datang tiap 200 ms, stop sendiri kalau > 1 detik gak ada; ACK dari tombol cuma dicatat), COMMISSION (`test_buzz` → getar sekali → tunggu tombol → `ack` dengan `cid`), FALL CHECK, SOS PENDING (10 detik buat batal pakai tekan 1×), SOS SENT, OFFLINE (simpan event di buffer, reconnect)
+- Fall detection 3 tahap: free-fall, lalu impact, lalu diam. Threshold impact dan durasi diam divalidasi di breadboard (lihat Audit M4: hitung di firmware dari FIFO, ≥ 1 kHz)
 - Wear detection: tidak ada kepala > 10 detik = `helmet_off`. Proximity membaca ada kepala tapi IMU diam total > 5 menit juga dianggap `helmet_off` (helm kemungkinan ditaruh)
 - WiFi modem-sleep (DTIM 1) wajib supaya baterai tahan 1 shift
 
-**Komunikasi (MQTT, broker lokal)** dengan client ID `helm-{id}`, di mana `{id}` = nomor ArUco.
+**Komunikasi (MQTT, broker lokal)** dengan client ID `helm-{id}`, di mana `{id}` = nomor ArUco. Helm connect pakai **clean session**.
 
 | Topic | Arah | QoS | Isi |
 | --- | --- | --- | --- |
-| `helm/{id}/alert` | Server → helm | 1 | `aid`, zona, timestamp |
-| `helm/{id}/event` | Helm → server | 1 | `ack` (dengan `aid`), `fall`, `sos`, `battery_low`, `battery_swap`, `helmet_on`, `helmet_off`, `no_ack` |
+| `helm/{id}/alert` | CV → helm | **0** | Heartbeat tiap 200 ms selama di zona: `aid`, zona, timestamp, `ttl_ms` |
+| `helm/{id}/cmd` | Backend → helm | 1 | `test_buzz` + `cid` (commissioning) |
+| `helm/{id}/event` | Helm → server | 1 | `ack` (dengan `aid` atau `cid`), `fall`, `sos`, `battery_low`, `boot`, `helmet_on`, `helmet_off` |
 | `helm/{id}/telemetry` | Helm → server | 0 | Tegangan baterai, RSSI, tiap 5 detik |
 | `helm/{id}/status` | Helm/broker → server | 1, retain | `online`, atau `offline` lewat LWT |
 
-Alert dengan `aid` yang sama tidak menggetarkan ulang (dedup). Keepalive 10 detik.
+Alert pakai QoS 0 supaya heartbeat yang telat gak numpuk dan bikin helm getar pas reconnect (Audit C6). Keepalive 10 detik.
 
-**Dashboard petugas K3** (backend Node/Laravel subscriber, frontend React via WebSocket):
+**Dashboard petugas K3** (backend Express subscriber, frontend React via Socket.IO, detail di [[Web Stack]]):
 
-- Live view CCTV + peta zona aktif, siapa saja yang sedang ada di zona
-- Feed alert: nomor helm, zona, jam, time-to-ACK
-- Status tiap helm: online/offline, baterai, dipakai/tidak, nomor pack
-- Log event (bukan rekaman video terus-menerus) buat laporan K3 dan toolbox meeting
+- Live view CCTV + semua zona (gambar, cone, alat berat, kendaraan), siapa saja yang sedang ada di zona
+- Feed alert + eskalasi: nomor helm, zona, jam, time-to-ACK
+- Status tiap helm: online/offline, baterai, dipakai/tidak, nomor pack, status commissioning
+- **Commissioning awal shift:** pilih helm N → helm N getar → kamera baca marker N → pekerja tekan tombol
+- Pengaturan aturan bahaya (cone, radius alat berat/kendaraan, eskalasi tanpa helm)
+- Log event (bukan rekaman video, bukan gambar) buat laporan K3 dan toolbox meeting
 - Pairing nomor helm ke pekerja di awal shift
 
 Helm tidak merekam audio, video, atau lokasi presisi.
@@ -143,12 +148,13 @@ Semua angka di bawah masih estimasi dari datasheet atau target desain, dan harus
 | Fall detection | 0 miss dari 20 jatuh (1,5 m ke matras), ≤ 2 false positive dari 50 gerakan normal | Tes jatuh + jongkok/angguk/jalan |
 | Wear detection | 0 salah status setelah debounce | 5 orang beda rambut/warna kulit pakai-lepas 10×, helm ditaruh di meja dan mepet tembok |
 | Getaran terasa | 5/5 orang sadar dalam < 2 detik | Tes sambil ada noise dan aktivitas |
-| ArUco terbaca | Dari tinggi 3–5 m, sudut 45° | Dengan resolusi CCTV/webcam yang dipakai saat demo |
+| ArUco terbaca | Kamera ±3 m, marker atas kotak hitam ≥ 10 cm, 1080p | Dengan resolusi CCTV/webcam yang dipakai saat demo |
+| Commissioning | Helm getar + marker kebaca + tombol ditekan dalam ≤ 30 detik per helm | Stopwatch, 5 helm |
 | Berat tambahan di helm | ≤ 120 g (estimasi CAD ±55–65 g) | Timbangan |
 
 ## BOM & biaya
 
-Perkiraan biaya **±Rp236 ribu per helm**, belum termasuk helmnya. Harga approximate dari marketplace lokal. Supercap dan LM66100 sudah dihapus dari daftar.
+Perkiraan biaya **±Rp240 ribu per helm**, belum termasuk helmnya. Harga approximate dari marketplace lokal. Supercap dihapus. **1 Des:** LED + slide switch dihapus, LM66100 balik ke BOM (Audit C5). Angka ini yang dipakai di proposal.
 
 | Part | Fungsi | Est. harga (Rp) |
 | --- | --- | --- |
@@ -158,15 +164,14 @@ Perkiraan biaya **±Rp236 ribu per helm**, belum termasuk helmnya. Harga approxi
 | Coin vibration motor 10 mm | Alert getar | 5.000 |
 | AO3400 + 1N4148 | Driver motor | 3.000 |
 | Tactile button 12 mm | ACK / SOS | 5.000 |
-| LED + resistor | Status | 3.000 |
+| LM66100 | Ideal diode VBAT → 5V | 10.000 |
 | Pack LiPo 1S ±500 mAh + PCM | Baterai swappable | 60.000 (pakai harga pack 1000 mAh; kemungkinan lebih murah) |
-| Elco 470 µF | Bulk cap TX WiFi | 2.000 |
+| Bulk cap 220–470 µF | Bulk cap TX WiFi | 2.000 |
 | Divider 100k/100k | Baca tegangan pack | 1.000 |
-| Slide switch | On/off | 2.000 |
 | Kabel 6 core + konektor + 3 pogo pin | Pod ↔ forehead clip, kontak pack | ±10.000 (estimasi) |
 | Stiker ArUco vinyl matte | Identitas helm | 10.000 |
 | Part 3D print (PETG + TPU) | Pod, pack, saddle, clip | 30.000 |
-| **Total per helm** |  | **±236.000** |
+| **Total per helm** |  | **±241.000 (dibulatkan ±Rp240rb)** |
 
 **Infrastruktur per site (di luar helm):**
 
@@ -178,17 +183,17 @@ Perkiraan biaya **±Rp236 ribu per helm**, belum termasuk helmnya. Harga approxi
 
 ## Scope MVP demo vs roadmap
 
-MVP difokuskan supaya 3 fitur inti dan alur CCTV → helm yang tepat jalan mulus di depan juri. Demo pakai **2 helm**: dua orang jalan, tapi cuma helm yang masuk zona yang getar.
+MVP difokuskan supaya 3 fitur inti dan alur CCTV → helm yang tepat jalan mulus di depan juri. Demo pakai **1 helm elektronik + 1 helm biasa bermarker**: dua orang jalan, tapi cuma helm yang masuk zona yang getar (CV tetap kelihatan milih orang yang benar). Adegan live: zona gambar, area cone, alat berat/kendaraan (prop, lihat [[AI Design]] §12), orang tanpa helm → eskalasi, commissioning.
 
 | Area | MVP demo (Hacking Day) | Roadmap produksi |
 | --- | --- | --- |
-| Baterai | Pack dicolok pakai konektor JST | Pack slide-in dengan rail + pogo pin + snap latch (sudah ada di CAD v5); dock 4-bay |
+| Baterai | Pack slide-in CAD v5 kalau print + pogo beres; fallback pack dicolok pakai konektor JST | Pack slide-in dengan rail + pogo pin + snap latch (CAD v5); dock 4-bay |
 | Enclosure | Pod v5 + forehead clip, ditempel VHB | Gasket + sealing setara IP54, PETG → ASA atau injection molding |
 | Elektronik | Modul + perfboard | PCB custom (target pod ±45 × 30 × 16 mm) |
-| Marker | Atas + kiri + kanan | 5 sisi, ukuran disesuaikan jarak CCTV, atau digabung dengan IMU matching |
-| CV | YOLO + ArUco + zona poligon, 1 webcam | Multi-CCTV, kalibrasi per kamera |
+| Marker | Atas (hitam ≥ 10 cm) + kiri + kanan | 5 sisi, ukuran disesuaikan jarak CCTV, atau digabung dengan IMU matching |
+| CV | Model yihong1120 + ArUco + zona gambar/cone/alat berat/kendaraan, 1 webcam | Multi-CCTV, kalibrasi per kamera, radius dalam meter (homography), alarm area per zona |
 | Konektivitas | 1 access point + Mosquitto di laptop | WiFi mesh / ESP-NOW relay, atau private LTE buat site besar (LoRaWAN Class A tidak cocok karena downlink-nya telat) |
-| Dashboard | Live view, feed alert, status helm, time-to-ACK | Heatmap near-miss, laporan K3 mingguan, pairing helm otomatis |
+| Dashboard | Live view, feed alert + eskalasi, status helm, time-to-ACK, commissioning, aturan bahaya | Heatmap near-miss, laporan K3 mingguan, pairing helm otomatis |
 
 **Open questions:**
 

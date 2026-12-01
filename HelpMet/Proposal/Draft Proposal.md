@@ -24,7 +24,7 @@ Sepanjang 2025 tercatat 319.224 klaim kecelakaan kerja di Indonesia, 9.834 di an
 
 HelpMet adalah sistem pencegahan yang terdiri dari dua bagian. CCTV yang sudah ada di lokasi proyek dijalankan bersama model computer vision yang mendeteksi setiap orang, mengenali nomor helmnya lewat marker ArUco, dan memeriksa apakah ia sedang berada di zona bahaya. Begitu itu terjadi, sistem mengirim sinyal ke helm pekerja tersebut, dan **hanya helm itu**, yang langsung bergetar dalam waktu kurang dari satu detik dan berhenti setelah pekerja keluar dari zona. Helm juga mendeteksi benturan atau jatuh, serta mendeteksi apakah helm sedang dipakai, sehingga petugas K3 tahu pekerja mana yang sedang tidak bisa dijangkau alert.
 
-Pendekatan kami berpusat pada pekerja. Orang pertama yang tahu ada bahaya adalah pekerja itu sendiri, bukan atasannya. Sistem tidak memakai pengenalan wajah, tidak merekam video, dan hanya mengenal nomor helm. Seluruh sistem berjalan lokal di lokasi proyek tanpa internet. Biaya elektronik tambahan per helm diperkirakan sekitar Rp236 ribu, dan CCTV yang sudah terpasang bisa dipakai ulang. Model bisnis yang kami usulkan adalah langganan per helm per bulan untuk kontraktor menengah dan besar.
+Pendekatan kami berpusat pada pekerja. Orang pertama yang tahu ada bahaya adalah pekerja itu sendiri, bukan atasannya. Sistem tidak memakai pengenalan wajah, tidak merekam video, dan hanya mengenal nomor helm. Seluruh sistem berjalan lokal di lokasi proyek tanpa internet. Biaya elektronik tambahan per helm diperkirakan sekitar Rp240 ribu, dan CCTV yang sudah terpasang bisa dipakai ulang. Model bisnis yang kami usulkan adalah sewa per helm per bulan untuk kontraktor menengah dan besar, dengan nilai kontrak mengikuti jumlah helm dan lama proyek.
 
 ---
 
@@ -248,18 +248,41 @@ Prinsip utama:
 ### 7.3 Kelayakan
 
 - **Teknis.** Semua komponen memakai teknologi yang sudah matang dan open source. Hitungan latency dan jarak baca marker sudah kami buat per tahap (bagian 4.5).
-- **Biaya per helm.** Elektronik ±Rp236 ribu (ESP32-C3, sensor, motor, pack baterai, enclosure 3D print), belum termasuk helm. Pack cadangan ±Rp60 ribu, dock charger 4-slot ±Rp80 ribu per pos.
+- **Biaya per helm.** Elektronik ±Rp240 ribu (ESP32-C3, sensor, motor, pack baterai, enclosure 3D print), belum termasuk helm. Pack cadangan ±Rp60 ribu, dock charger 4-slot ±Rp80 ribu per pos.
 - **Infrastruktur.** CCTV yang sudah ada bisa dipakai. Tambahan per lokasi: satu mini PC dan access point WiFi.
 - **Daya.** Konsumsi rata-rata ±37 mA dengan WiFi modem-sleep, sehingga pack 500 mAh bertahan ±10 jam, cukup untuk satu shift.
 - **Batasan skala.** Dictionary ArUco yang dipakai sekarang mendukung 30 helm per lokasi. Untuk lokasi lebih besar, dipakai dictionary yang lebih besar dan WiFi mesh.
 
 ### 7.4 Model bisnis
 
-**[TANYA — belum ada di vault, ini usulan aku. Harus sama persis dengan Lean Canvas]**
+**[Harus sama persis dengan Lean Canvas]**
 
-- **Customer segment:** kontraktor konstruksi menengah–besar dan operator gudang / pusat distribusi. Early adopter: kontraktor BUMN dan proyek yang wajib menerapkan SMK3.
-- **Revenue stream:** langganan per helm per bulan (hardware disewakan, termasuk software dan perawatan), ditambah biaya instalasi per lokasi. **[TANYA: angka harga, mis. Rp?/helm/bulan]**
-- **Cost structure:** hardware helm, mini PC, instalasi dan kalibrasi kamera, support, lisensi detector untuk penggunaan komersial (Ultralytics AGPL, atau ganti ke detector berlisensi Apache-2.0).
+- **Customer segment:** kontraktor konstruksi menengah–besar. Early adopter: kontraktor BUMN dan proyek yang wajib menerapkan SMK3. Gudang / pusat distribusi menjadi ekspansi di roadmap.
+- **Revenue stream:** sewa per helm per bulan. Hardware tetap milik HelpMet; tarif sewa sudah mencakup software, perawatan, dan penggantian baterai. Ditambah biaya instalasi satu kali per lokasi.
+
+  > **Nilai kontrak = jumlah helm × tarif per helm per bulan × lama kontrak (bulan) + biaya instalasi per lokasi**
+
+  Model sewa cocok dengan cara kerja kontraktor: jumlah pekerja dan lama proyek sudah diketahui sejak awal, dan helm kembali ke kami setelah proyek selesai untuk dipakai di proyek berikutnya. **[TBD: angka tarif per helm per bulan, biaya instalasi, minimal lama kontrak, dan diskon untuk jumlah helm / kontrak panjang]**
+- **Cost structure:**
+
+  | Komponen | Isi | Sifat |
+  |---|---|---|
+  | Aset hardware | Modul helm ±Rp240 ribu + pack cadangan ±Rp60 ribu per helm, disusutkan selama umur pakai (±24 bulan) | Modal awal, diamortisasi |
+  | Infrastruktur per lokasi | Mini PC + access point WiFi, dock charger 4-slot ±Rp80 ribu per pos. CCTV memakai yang sudah ada | Modal per lokasi |
+  | Instalasi & penarikan | Pemasangan modul, kalibrasi zona kamera, logistik kirim-tarik, refurbish helm antar kontrak (cek sensor, ganti stiker marker) | Per kontrak |
+  | Perawatan & support | Penggantian baterai yang aus, modul rusak atau hilang, support teknis selama kontrak | Rutin |
+  | Lisensi & pengembangan | Lisensi detector untuk penggunaan komersial (Ultralytics AGPL, atau ganti ke detector berlisensi Apache-2.0), tim AI / firmware / dashboard, demo dan pilot ke kontraktor | Tetap |
+
+  Perkiraan biaya hardware per helm per bulan:
+
+  | Komponen | Hitungan | Per bulan |
+  |---|---|---|
+  | Hardware | (Rp240 ribu + Rp60 ribu) ÷ 24 bulan | ±Rp12.500 |
+  | Penggantian baterai | LiPo ±300–500 siklus, 1 siklus per hari → 2 pack diganti tiap ±12 bulan | ±Rp10.000 |
+  | Cadangan rusak / hilang | ±10% per tahun dari Rp300 ribu | ±Rp2.500 |
+  | **Total** | | **±Rp25.000** |
+
+  Angka ini adalah batas bawah tarif sewa, belum termasuk tenaga kerja, support, dan biaya per lokasi. Biaya instalasi per lokasi menutup biaya setup yang sama besarnya berapa pun lama kontraknya.
 - **Channels:** pilot langsung dengan kontraktor, kerja sama dengan konsultan K3 dan penyedia APD, pameran konstruksi.
 - **Value bagi pembeli:** menurunkan near-miss dan kecelakaan, data near-miss untuk audit SMK3, biaya jauh lebih kecil dibanding satu kecelakaan berat (biaya pengobatan, proyek berhenti, reputasi).
 

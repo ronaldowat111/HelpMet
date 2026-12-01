@@ -1,18 +1,24 @@
 # Hardware Design — Helm HelpMet
 
-> Status: draft. Tam bakal elaborate.
+> Status: draft, disinkronin ke [[PRD Proposal]] v2 (1 Des 2026). Tam bakal elaborate.
 
 ## Yang sudah locked
 - Fitur inti: **getar** (satu pola), **deteksi benturan**, **deteksi helm sedang dipakai atau tidak**.
 - Power: baterai **hot-swappable ~500 mAh**. Supercap di-drop (ganti pack bisa bikin helm reboot).
-- Form factor: pod sekecil mungkin, pack jadi lapisan luar pod, tombol ditekan dari belakang.
-- Identitas helm: **ArUco marker** (nomor helm) yang dibaca CCTV.
+- Form factor: pod sekecil mungkin, pack jadi lapisan luar pod, tombol ditekan dari belakang. Mekanik ngikutin **CAD v5** (pack geser masuk dari kiri).
+- Identitas helm: **ArUco marker** (nomor helm) yang dibaca CCTV. Marker atas kotak hitam ≥ 10 cm.
+- **Tombol (1 Des):** tekan 1× = "saya OK" / ACK · tahan 3 detik = SOS. **Gak ada power off di tombol**, mati = cabut pack. Gak ada slide switch.
+- **Output cuma getar:** gak ada LED status.
+- **Motor getar + VCNL4040 di forehead clip (dahi)**, bukan tengkuk.
+- **Model alert:** heartbeat 200 ms + `aid` di `helm/{id}/alert`, **QoS 0 + clean session**. Stop sendiri kalau > 1 detik gak ada pesan. ACK cuma dicatat.
+- **Commissioning awal shift:** helm subscribe `helm/{id}/cmd`, `test_buzz` → getar sekali, tombol ditekan → `ack` dengan `cid`.
+- **Demo:** 1 helm elektronik + 1 helm biasa bermarker.
 
 ## Requirements (sesi 30 Nov 2026)
 - **Target:** prototype dev-board buat demo final; proposal deskripsikan spec "produk beneran".
 - **Lingkungan:** proyek konstruksi (outdoor, hujan, debu, panas, banyak beton/besi).
-- **Skala demo:** 1 helm.
-- **Budget:** < Rp150rb per helm (parts aja, belum termasuk helm).
+- **Skala demo:** 1 helm elektronik (+ 1 helm biasa bermarker buat adegan "cuma yang benar yang getar").
+- **Budget:** < Rp150rb per helm buat parts demo yang dibeli. Angka proposal (versi produk) **±Rp240rb**, lihat [[K3 Smart Helmet — Product Spec Sheet]].
 - **Komunikasi:** WiFi langsung ke server (ESP32 → broker di laptop).
 - **Latency alert:** < 500 ms end-to-end (CCTV deteksi → helm getar).
 - **Uplink:** impact event, worn/not worn, battery level, ACK alert.
@@ -20,14 +26,14 @@
 - **Impact:** deteksi benda jatuh kena helm + pekerja jatuh.
 - **Worn:** IR proximity sensor ngadep kepala.
 - **Habis impact:** petugas K3 dapat notif; pekerja bisa tekan tombol belakang buat "I'm OK".
-- **Tombol belakang:** power on/off + I'm OK / SOS.
+- **Tombol belakang:** I'm OK / ACK (tekan 1×) + SOS (tahan 3 detik). ~~Power on/off~~ di-drop 1 Des (Audit M1: pekerja panik nahan tombol malah bikin helm mati).
 - **Runtime:** 1 shift (8–10 jam) per pack 500 mAh.
 - **Hot-swap:** reboot pas ganti pack boleh, asal fast boot (reconnect cepat, state di-restore).
-- **Charging:** belum dipikirin, fokus hot-swap dulu.
+- **Charging:** gak di helm. Pack di-charge di dock 4-bay di pos K3 (lihat Spec Sheet).
 - **Posisi pod:** belakang shell helm.
 - **Getar:** nyala terus selama pekerja masih di zona bahaya.
 - **Indikator:** gak ada LED, output cuma getar.
-- **ArUco:** atas + samping (ID sama).
+- **ArUco:** atas (kotak hitam ≥ 10 cm) + samping (ID sama).
 - **Parts:** udah punya ESP32, IMU, motor getar, LiPo + charger; sisanya beli.
 
 ## Draft arsitektur (usulan, belum locked)
@@ -41,14 +47,16 @@ Estimasi demo ±Rp120–140rb (harga perkiraan).
 | Impact + fall | IMU yang udah ada (MPU6050 / LSM6DS3), ±16g, sampling ≥400 Hz | high-g accel ±200g (ADXL375 / H3LIS331) + IMU |
 | Worn | IR proximity (VCNL4040 I2C, atau TCRT5000 lebih murah) | sama |
 | Getar | coin motor ERM + MOSFET AO3400 + flyback diode | haptic driver (DRV2605) |
-| Power | LiPo 1S 500 mAh + protection di pack, LDO 3.3V | sama + konektor pogo pin sealed |
+| Power | LiPo 1S 500 mAh + protection di pack, LM66100 ideal diode, LDO 3.3V | sama + konektor pogo pin sealed |
 | Tombol | 1 tactile switch, bisa wake dari deep sleep | sama, sealed |
 
 ### Komunikasi (MQTT)
-Broker Mosquitto jalan di laptop yang sama dengan CV.
-- `helmet/01/alert` (server → helm): server kirim `in_zone` tiap ~200 ms selama pekerja masih di zona. Helm stop getar sendiri kalau >1 detik gak ada pesan, jadi gak bakal getar terus kalau pesan "stop" hilang.
-- `helmet/01/event` (helm → server, QoS 1): `impact` (peak g, jenis hit/fall), `worn`, `ack`, `ok`, `sos`, `boot`.
-- `helmet/01/status` (retained, tiap 30 detik): baterai, RSSI. Last Will buat tandain helm offline.
+Broker Mosquitto jalan di laptop yang sama dengan CV. Kontrak lengkap di [[AI Design]] §5.8, client ID `helm-{id}`.
+- `helm/{id}/alert` (CV → helm, **QoS 0**, clean session): heartbeat tiap ~200 ms selama pekerja masih di zona. Helm stop getar sendiri kalau > 1 detik gak ada pesan, jadi gak bakal getar terus kalau pesan "stop" hilang. QoS 0 supaya gak ada heartbeat basi yang numpuk pas reconnect (Audit C6).
+- `helm/{id}/cmd` (backend → helm, QoS 1): `test_buzz` + `cid` buat commissioning.
+- `helm/{id}/event` (helm → server, QoS 1): `fall` (peak g, jenis hit/fall), `helmet_on` / `helmet_off`, `ack` (dengan `aid` atau `cid`), `sos`, `battery_low`, `boot`.
+- `helm/{id}/telemetry` (QoS 0, tiap 5 detik): baterai, RSSI.
+- `helm/{id}/status` (retained): `online`, Last Will `offline`.
 
 ### Deteksi impact
 - **Benda jatuh:** lonjakan |a| > threshold (~8–10g). Di ±16g sensor bisa mentok, buat demo tetap kebaca "pukulan keras".
@@ -56,7 +64,7 @@ Broker Mosquitto jalan di laptop yang sama dengan CV.
 - **Helm jatuh vs orang jatuh:** kalau habis "jatuh" IR langsung baca not worn, kemungkinan helmnya yang jatuh. Dashboard tandai beda biar gak false alarm.
 
 ### Hot-swap (fast boot)
-Static IP, simpan BSSID + channel di NVS, MQTT persistent session. Target reconnect <1 detik. Tiap boot kirim event `boot` biar dashboard tahu ada ganti pack.
+Static IP, simpan BSSID + channel di NVS. MQTT **clean session** (bukan persistent, Audit C6), subscribe ulang tiap connect. Target reconnect < 1 detik. Tiap boot kirim event `boot` biar dashboard tahu ada ganti pack.
 
 ### Latency budget (< 500 ms)
 | Tahap | Estimasi |
@@ -74,21 +82,25 @@ Trade-off power-save:
 - Usulan: demo pakai off, angka proposal pakai on.
 
 ### Catatan fisik
-- **Motor jangan di pod.** Getaran dari shell teredam suspensi, apalagi di proyek yang bising/banyak getaran mesin. Taruh di headband bagian tengkuk, kabel dari pod. IR sensor juga di headband.
+- **Motor jangan di pod.** Getaran dari shell teredam suspensi, apalagi di proyek yang bising/banyak getaran mesin. Taruh di **forehead clip (sweatband dahi)**, kabel dari pod. IR sensor juga di clip itu (dahi lebih stabil buat IR, gak kehalang rambut). Keputusan 1 Des, ngikutin CAD v5.
 - **Jangan bolongin shell.** Helm SNI gak boleh dibor. Kabel lewat bawah bibir helm, pod ditempel VHB / strap clip. Bisa jadi poin di proposal.
 - **Rules:** pod yang disolder sebelum final = prototype buat proposal, gak boleh dibawa ke final sebagai barang jadi.
 
+## Keputusan
+- [x] Mapping tombol: tekan 1× = I'm OK / ACK, tahan 3 detik = SOS. Power off = cabut pack (1 Des)
+- [x] Mikrokontroler: ESP32-C3 Super Mini
+- [x] Sensor benturan: MPU6050 (demo), ADXL375 (produk)
+- [x] Sensor deteksi dipakai: VCNL4040 di dahi
+- [x] Motor getar + driver: coin ERM + AO3400, di dahi
+- [x] Komunikasi ke server: WiFi + MQTT lokal
+- [x] Mekanik pod: CAD v5 (slide dari kiri)
+- [x] Mekanisme hot-swap tanpa reboot: gak dikejar, reboot + fast boot
+
 ## Belum diputuskan
-- [ ] Mapping tombol. Usulan: tahan 3 detik = power on/off, tekan 1x = I'm OK, tekan 3x cepat = SOS.
-- [ ] Feedback setelah tekan "I'm OK": getar pendek konfirmasi (berarti ada pola kedua) atau gak ada feedback?
-- [ ] IMU persisnya yang mana (MPU6050 / lainnya)? Nentuin fall detection pakai interrupt sensor atau hitung di firmware.
-- [ ] Mikrokontroler
-- [ ] Sensor benturan (IMU / accelerometer?)
-- [ ] Sensor deteksi dipakai
-- [ ] Motor getar + driver
-- [ ] Komunikasi ke server (WiFi / BLE / LoRa?)
-- [ ] Skema wiring & desain pod → draft di [[Electrical Design]] + CAD `hardware/fusion/HelpMetPod` v0.2
-- [ ] Mekanisme hot-swap tanpa reboot
+- [ ] Feedback setelah tekan "I'm OK": getar pendek konfirmasi (berarti ada pola kedua) atau gak ada feedback? Catatan: pola getar alert tetap satu (PRD), ini cuma konfirmasi tombol
+- [ ] Fall detection: ikut Audit M4 (hitung di firmware dari FIFO, ≥ 1 kHz, DLPF ±260 Hz). Threshold impact (3 g vs 8–10 g) dan diam setelah jatuh (2 vs 5 detik) divalidasi di breadboard
+- [ ] Skema wiring & desain pod → [[Electrical Design]] (perlu disamain ke CAD v5)
 
 ## Catatan
 - 30 Nov: draft skematik + pin map + BOM ada di [[Electrical Design]] (pin map ngikutin spec sheet, minus LED & slide switch).
+- 1 Des: sinkronisasi ke [[PRD Proposal]] v2. Topic `helmet/01/*` → `helm/{id}/*`, tombol, posisi motor, QoS 0, commissioning.
