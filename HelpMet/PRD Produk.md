@@ -23,7 +23,7 @@ Helm gak mutusin apa-apa, otaknya di CV. Helm cuma "kurir alert" ke orang yang t
 | Petugas K3 / mandor | Commissioning helm, atur zona / pasang cone, tahu siapa yang perlu ditolong | Dashboard di pos K3 (laptop/monitor) |
 | Manajer proyek | Data near-miss buat evaluasi & toolbox meeting | Log event |
 
-**Customer:** kontraktor konstruksi menengah–besar (early adopter: BUMN Karya / proyek wajib SMK3). Gudang = ekspansi.
+**Customer:** kontraktor konstruksi menengah–besar. Early adopter belum ditentukan. Gudang = ekspansi.
 
 **P0 user stories**
 1. Pekerja masuk zona (zona gambar, area cone, dekat alat berat / kendaraan) → helm saya getar < 1 detik, berhenti setelah saya keluar.

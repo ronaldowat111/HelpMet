@@ -42,7 +42,7 @@ Pesan ini harus **dibuktiin lewat desain di tiap bagian**, gak cuma ditulis di s
 | Topik | Keputusan |
 |---|---|
 | Pesan utama | Melindungi, bukan mengawasi |
-| Customer utama | **Kontraktor konstruksi menengah–besar.** Early adopter: BUMN Karya / proyek wajib SMK3. Gudang cuma disebut sebagai ekspansi di roadmap |
+| Customer utama | **Kontraktor konstruksi menengah–besar.** Early adopter **dikosongin dulu** (di proposal maupun Lean Canvas), lihat §11. Gudang cuma disebut sebagai ekspansi di roadmap |
 | Revenue | **Sewa per helm per bulan** (hardware + software + perawatan + ganti baterai), hardware tetap punya HelpMet. **Nilai kontrak = jumlah helm × tarif/helm/bulan × lama kontrak (bulan) + biaya instalasi per site.** Angka tarif belum, dibahas di sesi bisnis khusus (lihat §11) |
 | Cost structure | Versi sewa: aset hardware diamortisasi (helm ±Rp240rb + pack cadangan ±Rp60rb, ±24 bulan) · infrastruktur per site (mini PC + AP, dock charger) · instalasi + tarik + refurbish antar kontrak · perawatan & support (ganti baterai, modul rusak/hilang) · lisensi detector + pengembangan + demo/pilot. Batas bawah biaya hardware **±Rp25rb/helm/bulan** (lihat §7.7) |
 | Deteksi bahaya (AI) | **Model open source Construction-Hazard-Detection (yihong1120)**, satu model buat semua: orang, alat berat, kendaraan, safety cone, orang tanpa helm. Gak ada training. Lihat §5 |
@@ -210,6 +210,7 @@ Minta izin buat dikutip (boleh anonim, cukup jabatan). Satu kutipan masuk §7.2,
 - [ ] Metrik target deteksi bahaya (usulan: recall cone / alat berat / kendaraan ≥ 90% di skenario demo)
 - [ ] Kompetitor komersial spesifik yang mau disebut namanya (selain proyek yihong1120)
 - [ ] Calon mitra pilot (kalau ada)
+- [ ] **Early adopter.** Sengaja dikosongin dulu (2 Des), di proposal dan di sticky Early Adopters Lean Canvas. Jangan diisi sebelum tim mutusin
 - [ ] Kutipan lapangan (opsional)
 - [ ] Verifikasi semua angka di §10
 

@@ -257,7 +257,7 @@ Prinsip utama:
 
 **[Harus sama persis dengan Lean Canvas]**
 
-- **Customer segment:** kontraktor konstruksi menengah–besar. Early adopter: kontraktor BUMN dan proyek yang wajib menerapkan SMK3. Gudang / pusat distribusi menjadi ekspansi di roadmap.
+- **Customer segment:** kontraktor konstruksi menengah–besar. Gudang / pusat distribusi menjadi ekspansi di roadmap.
 - **Revenue stream:** sewa per helm per bulan. Hardware tetap milik HelpMet; tarif sewa sudah mencakup software, perawatan, dan penggantian baterai. Ditambah biaya instalasi satu kali per lokasi.
 
   > **Nilai kontrak = jumlah helm × tarif per helm per bulan × lama kontrak (bulan) + biaya instalasi per lokasi**
