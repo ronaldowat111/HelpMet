@@ -47,7 +47,7 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
   - Juri praktisi / serikat pekerja bakal nanya: "manajer bisa lihat siapa yang paling sering masuk zona gak?" Jawaban jujur sekarang: bisa.
   - **Fix (murah, bisa masuk proposal):** (1) log yang disimpan > 1 shift **dipseudonimkan** (nomor helm aja, putus join ke nama setelah shift selesai); (2) laporan near-miss diagregasi **per zona / per jam**, bukan per orang; (3) nama cuma muncul di eskalasi aktif (orang yang perlu ditolong sekarang); (4) live view opsi blur area kepala (atau minimal tulis jujur bahwa stream live nampilin orang, tapi gak disimpan). Ini ngubah slogan jadi fitur yang bisa ditunjukin.
 
-- [ ] **C6. [[Draft Proposal]] masih v1, PRD udah v2. Deadline 4 hari** · *konsistensi (Audit 01 prioritas #6 masih open)*
+- [x] **C6. [[Draft Proposal]] masih v1, PRD udah v2. Deadline 4 hari** · *konsistensi (Audit 01 prioritas #6 masih open)* · **Diselesaikan (2 Des):** Draft ditulis ulang ke v2 ngikutin PRD Proposal. Bagian yang nunggu keputusan C1, C3, C5, M8 ditandai [TANYA]. Panjang ±4.200 kata termasuk tabel, cek di format final
   Yang bertentangan langsung sama keputusan locked:
 
   | Draft Proposal (v1) | Keputusan locked (PRD v2) |
@@ -99,7 +99,7 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
   - Ini bentrok sama prinsip "gak nambah beban kerja" di [[PRD Proposal]] §7.3.
   - **Fix:** **stasiun commissioning di gerbang** (webcam khusus + layar kecil), paralel: helm otomatis `test_buzz` waktu pekerja lewat, pekerja pencet tombol. Pairing nama dijadiin **opsional** (helm nomor aja udah cukup buat alert, nama cuma buat eskalasi). Ini juga nyambung ke C5 (privasi).
 
-- [ ] **M6. Kontrak event helm belum satu suara** · *firmware ↔ backend*
+- [x] **M6. Kontrak event helm belum satu suara** · *firmware ↔ backend* · **Diselesaikan (2 Des):** tabel event helm + kolom eskalasi di [[PRD Produk]] §9, dokumen lain link ke situ. `impact` = eskalasi + tombol `ok`. Countdown buat `impact` masuk keputusan terbuka PRD Produk §15
 
   | Dokumen | Event helm |
   |---|---|
@@ -111,7 +111,7 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
   Dampaknya: **benturan kepala (benda jatuh kena helm) gak ada di daftar eskalasi** [[Web Stack]] (`sos`, `fall`, ... tapi gak ada `impact`). Padahal [[Hardware Design]] bilang "habis impact, petugas K3 dapat notif", dan tertimpa benda itu kasus klasik konstruksi. Juga gak jelas apakah `impact` punya countdown SOS kayak `fall`.
   **Fix:** satu tabel event helm di [[PRD Produk]] §9 dengan kolom "eskalasi? / countdown?", dokumen lain link ke situ. Saran: `impact` di atas threshold → countdown SOS juga (pekerja yang kena hantam bisa pingsan tanpa jatuh dari ketinggian).
 
-- [ ] **M7. Event yang gak mungkin dikirim pengirimnya** · *kontrak*
+- [x] **M7. Event yang gak mungkin dikirim pengirimnya** · *kontrak* · **Diselesaikan (2 Des):** `cv_down` diturunin backend dari health stale (PRD Produk §7.4, AI Design §5.7, Web Stack). Baris 2.5 V di Spec Sheet diganti LWT `offline`. LWT khusus CV gak ditambah (health stale udah cukup)
   - `cv_down` didaftarin sebagai event CV di `site/cv/event` ([[AI Design]] §5.7, [[PRD Produk]] §7.4). CV yang mati gak bisa publish "saya mati". Yang bener: backend nurunin `cv_down` dari `site/cv/health` stale > 3 detik (mekanismenya udah ada di [[Web Stack]]), atau LWT di client MQTT CV.
   - Spec Sheet: "< 2.5 V = pack dilepas". Pack dilepas = ESP32 mati (gak ada supercap), jadi gak ada yang ngukur. Status "pack dilepas" cuma bisa dari LWT `offline`.
   - **Fix:** pindahin `cv_down` ke sumber `system` (backend), kasih CV LWT `site/cv/status`. Hapus baris 2.5 V.
@@ -141,15 +141,15 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
 
 ## 🟡 Minor
 
-- [ ] **N1. Target latency beda-beda:** user story "< 1 detik" · PRD "< 500 ms" · Spec Sheet "p95 < 1 detik" + cara ukur "publish → motor ON" (butuh jam sinkron, padahal PRD §13 udah ganti ke RTT/2). Samain: **< 500 ms target, < 1 detik batas yang dijanjiin ke user**, cara ukur RTT/2.
-- [ ] **N2. Spec Sheet ketinggalan dari PRD Produk:** MPU6050 "accel-only 100 Hz" (PRD: ≥ 1 kHz) · I2C 400 kHz (PRD: 100 kHz + bus recovery) · kelas `Hardhat` gak ada di daftar · "ganti pack reboot beberapa detik" (PRD: online < 1 detik) · cara ukur latency.
-- [ ] **N3. Hardware Design ketinggalan:** IMU "≥ 400 Hz" (PRD ≥ 1 kHz) · "Offline: belum dipikirin buat demo" (PRD punya state `OFFLINE` + buffer event).
-- [ ] **N4. Angka daya/runtime ada 3 versi:** Spec Sheet ±37 mA → 10,8 jam (80%) · Electrical ±25–35 mA → 12–17 jam (85%) · PRD ±25–37 mA → 10–17 jam · Draft "±10 jam". Proposal pakai satu: **"±10 jam (estimasi konservatif), diukur di prototype"**. Shift proyek sering 10–12 jam + lembur, jadi sebut "ganti pack di jam istirahat" sebagai SOP.
-- [ ] **N5. `battery_low`:** Spec Sheet < 3.5 V · Electrical "±3.3–3.4 V" · `make_schematic.py` catatan "cutoff ~3.4 V". Samain satu angka.
-- [ ] **N6. Schematic masih B5819W** (`make_schematic.py` baris 336, `HelpMet.sch`, `Electrical Schematic.svg`), padahal BOM + PRD udah LM66100. Kalau gambar schematic masuk lampiran proposal, juri lihat part yang beda dari BOM. (Lanjutan Audit 01 C5.)
-- [ ] **N7. `dwell_long`:** [[PRD Produk]] severity `warn`, [[AI Design]] "ke petugas K3", [[Web Stack]] gak masuk daftar eskalasi. Plus ini salah satu yang bikin kesan "ngawasin" (C5). Saran: log aja, bukan eskalasi.
+- [x] **N1. Target latency beda-beda** (beres 2 Des, Spec Sheet disamain)**:** user story "< 1 detik" · PRD "< 500 ms" · Spec Sheet "p95 < 1 detik" + cara ukur "publish → motor ON" (butuh jam sinkron, padahal PRD §13 udah ganti ke RTT/2). Samain: **< 500 ms target, < 1 detik batas yang dijanjiin ke user**, cara ukur RTT/2.
+- [x] **N2. Spec Sheet ketinggalan dari PRD Produk** (beres 2 Des)**:** MPU6050 "accel-only 100 Hz" (PRD: ≥ 1 kHz) · I2C 400 kHz (PRD: 100 kHz + bus recovery) · kelas `Hardhat` gak ada di daftar · "ganti pack reboot beberapa detik" (PRD: online < 1 detik) · cara ukur latency.
+- [x] **N3. Hardware Design ketinggalan** (beres 2 Des)**:** IMU "≥ 400 Hz" (PRD ≥ 1 kHz) · "Offline: belum dipikirin buat demo" (PRD punya state `OFFLINE` + buffer event).
+- [x] **N4. Angka daya/runtime ada 3 versi** (beres 2 Des: semua dokumen bilang angka proposal ±10 jam)**:** Spec Sheet ±37 mA → 10,8 jam (80%) · Electrical ±25–35 mA → 12–17 jam (85%) · PRD ±25–37 mA → 10–17 jam · Draft "±10 jam". Proposal pakai satu: **"±10 jam (estimasi konservatif), diukur di prototype"**. Shift proyek sering 10–12 jam + lembur, jadi sebut "ganti pack di jam istirahat" sebagai SOP.
+- [x] **N5. `battery_low`:** Spec Sheet < 3.5 V · Electrical "±3.3–3.4 V" · `make_schematic.py` catatan "cutoff ~3.4 V". Samain satu angka. **Beres 2 Des:** `battery_low` < 3,5 V, cutoff < 3,4 V di semua dokumen.
+- [ ] **N6. Schematic masih B5819W** (`make_schematic.py` baris 336, `HelpMet.sch`, `Electrical Schematic.svg`), padahal BOM + PRD udah LM66100. Kalau gambar schematic masuk lampiran proposal, juri lihat part yang beda dari BOM. (Lanjutan Audit 01 C5.) **Sebagian (2 Des):** `make_schematic.py` + `HelpMet.sch` udah rev 0.2 (LM66100, catatan tombol, I2C 100 kHz). `Electrical Schematic.svg` + `HelpMet-Schematics.png` masih rev 0.1, perlu export ulang dari Fusion.
+- [x] **N7. `dwell_long`** (beres 2 Des: log + feed aja, bukan eskalasi, di semua dokumen)**:** [[PRD Produk]] severity `warn`, [[AI Design]] "ke petugas K3", [[Web Stack]] gak masuk daftar eskalasi. Plus ini salah satu yang bikin kesan "ngawasin" (C5). Saran: log aja, bukan eskalasi.
 - [ ] **N8. Heartbeat QoS 0 + timeout 1 detik di WiFi ramai:** 5 heartbeat hilang berturut-turut = getar putus-putus padahal masih di zona. Pekerja bisa ngira udah aman. Pertimbangin timeout 1,5 detik atau toleransi; ukur packet loss di venue (Audit 01 M6).
-- [ ] **N9. Open question Spec Sheet masih "tanya di Technical Meeting"** soal bawa hardware rakitan, padahal Audit 01 M7 bilang email panitia sekarang. Technical Meeting 18 Jan, 11 hari sebelum final, terlalu mepet kalau jawabannya "gak boleh".
+- [x] **N9. Open question Spec Sheet masih "tanya di Technical Meeting"** (teks Spec Sheet udah diganti 2 Des; email-nya sendiri tetap tugas tim, lihat Audit 01 M7) soal bawa hardware rakitan, padahal Audit 01 M7 bilang email panitia sekarang. Technical Meeting 18 Jan, 11 hari sebelum final, terlalu mepet kalau jawabannya "gak boleh".
 - [ ] **N10. SNI:** nempel pod 55–65 g + stiker besar di helm bersertifikat bisa dipertanyakan (modifikasi APD). Kalau ambil saran C3 (helm lengkap milik HelpMet), tulis rencana sertifikasi/kerja sama produsen helm di roadmap.
 - [ ] **N11. Kesan judul:** "Helm Proyek Pintar Berbasis Computer Vision" kedengeran kayak produk hardware. Tema lomba soal AI. Pertimbangin judul yang naruh AI + manusia di depan, mis. "HelpMet: AI yang Melihat Bahaya dan Memberi Tahu Pekerja yang Tepat".
 
@@ -159,11 +159,11 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
 
 | Temuan | Status 2 Des | Catatan |
 |---|---|---|
-| C5 brownout / LM66100 | 🟡 Sebagian | BOM + docs udah, schematic belum (N6) |
+| C5 brownout / LM66100 | 🟡 Sebagian | BOM + docs + `HelpMet.sch` udah (2 Des). SVG/PNG belum, rail 3V3 belum diukur |
 | M2 kontak pack | Open | Udah masuk PRD (preload ⅔, `esp_reset_reason`), nunggu breadboard |
-| M3 I2C kabel | Open | PRD 100 kHz, tapi Spec Sheet + Electrical masih 400 kHz (N2) |
-| M4 MPU6050 | Open | PRD + Spec Sheet ikut, Hardware Design belum (N3) |
-| M6 SPOF + RF venue | Open | RTT/2 udah di PRD §13, Spec Sheet belum (N1) |
+| M3 I2C kabel | Open (docs ✅) | Semua dokumen 100 kHz + bus recovery (2 Des). Tinggal tes di breadboard |
+| M4 MPU6050 | Open (docs ✅) | Semua dokumen ≥ 1 kHz, FIFO, gak pakai interrupt FF (2 Des). Tinggal validasi |
+| M6 SPOF + RF venue | Open | RTT/2 udah di PRD + Spec Sheet (2 Des). Channel scan tetap pas check-in |
 | M7 aturan hardware pre-built | **Open, mendesak** | Belum ada email (N9) |
 | N1 zona koordinat pixel | Open | Masih di PRD §15 |
 | N2 panas | Open | Masuk PRD §6.3 (ASA). Belum ada kalimat di proposal |
@@ -172,17 +172,17 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
 | N5 BSSID roaming | Open | Lebih relevan kalau site pakai mesh (M10) |
 | N6 framing latency | ✅ | Udah di PRD Proposal §5, §8 |
 | N7 scope web 24 jam | Open, **makin berat** | Lihat M8 |
-| Prioritas #6 tulis ulang Draft | **Open, mendesak** | Lihat C6 |
+| Prioritas #6 tulis ulang Draft | ✅ 2 Des | Lihat C6 |
 
 ---
 
 ## Prioritas sebelum 6 Des
 
 1. [ ] Putusin **apa yang disewain** (C3: helm lengkap vs kit) dan **kamera apa yang dipakai** (C1: kamera zona). Dua-duanya ngubah cost structure + Lean Canvas.
-2. [ ] Tulis ulang [[Draft Proposal]] ke v2 (C6), sekalian masukin: pembagian live vs replay (M8), data struck-by (M3), pseudonimisasi log (C5), limit + jalur skala (C4).
+2. [x] Tulis ulang [[Draft Proposal]] ke v2 (C6). Data struck-by (M3) + jalur skala (C4) udah masuk. Live vs replay (M8) dan pseudonimisasi (C5) masih [TANYA] di draft.
 3. [ ] Cek lisensi dataset Roboflow (M9). 15 menit.
 4. [ ] Samain Lean Canvas **setelah** proposal final.
 5. [ ] Email panitia soal hardware rakitan (N9 / Audit 01 M7).
-6. [ ] Rapihin kontrak event helm di [[PRD Produk]] §9 (M6, M7). Bisa setelah 6 Des, sebelum Hacking Day.
+6. [x] Rapihin kontrak event helm di [[PRD Produk]] §9 (M6, M7). 2 Des.
 
 Eksplorasi Desember (sebelum final): marker di helm asli (C2), helm bermarker vs kelas `Hardhat` (M4), prop alat berat, latency RTSP kalau mau pakai IP cam.

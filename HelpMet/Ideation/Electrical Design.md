@@ -2,7 +2,7 @@
 
 > Status: draft rev 0.2 (1 Des 2026), belum dites di breadboard. Buat prototype demo (modul + perfboard). Versi produk ada di bagian paling bawah.
 > CAD pod: acuan sekarang **CAD v5** (pack slide dari kiri, lihat [[K3 Smart Helmet — Product Spec Sheet]]). Script `hardware/fusion/HelpMetPod/HelpMetPod.py` (v0.2) udah gak jadi acuan. Schematic Fusion/EAGLE: `hardware/electronics/HelpMet.sch` (generate ulang: `python make_schematic.py`). Requirement: [[Hardware Design]].
-> **rev 0.2 (1 Des), belum masuk schematic:** D1 B5819W diganti **LM66100** (Audit C5) · soft-off lewat tombol dihapus (tahan 3 detik = SOS) · pack ngikutin CAD v5. `make_schematic.py` + `Electrical Schematic.svg` perlu di-generate ulang.
+> **rev 0.2 (1 Des):** D1 B5819W diganti **LM66100** (Audit C5) · soft-off lewat tombol dihapus (tahan 3 detik = SOS) · pack ngikutin CAD v5. `make_schematic.py` + `HelpMet.sch` udah rev 0.2 (2 Des). **`Electrical Schematic.svg` di bawah dan `HelpMet-Schematics.png` masih rev 0.1 (B5819W)**, export ulang dari Fusion sebelum dipakai di lampiran.
 
 ![[Electrical Schematic.svg]]
 
@@ -21,7 +21,7 @@
 - **VBAT 3.0–4.2 V** dari pack lewat **J1 pogo 3P** (1 = GND, 2 = VBAT, 3 = spare buat ID/NTC pack nanti).
 - **C1 220 µF** (low-profile polymer/tantalum) + **C2 10 µF** di VBAT, nahan lonjakan TX WiFi (±350 mA) dan kontak pogo yang sempat goyang. Spec sheet dulu minta elco 470 µF, tapi gak muat di pod v0.2 (tinggi rongga ±5.5 mm). **Cek ulang di CAD v5**: kalau muat, naikin ke 470 µF.
 - **D1 = LM66100 ideal diode** (SC-70, ±28 mV drop di 350 mA), VBAT → pin **5V** Super Mini → LDO onboard (ME6211) → **3V3**. Fungsinya: pin 5V nyambung langsung ke VBUS USB, jadi tanpa D1 LiPo bakal di-charge mentah-mentah sama USB pas flashing dengan pack kepasang. ~~B5819W~~ diganti karena drop-nya ±0.35–0.4 V di peak TX, rail 3V3 bisa turun ke ±2.95 V di VBAT 3.6 V (Audit C5).
-- Dengan LM66100, drop cuma dari dropout LDO di peak (±0.2–0.3 V) → 3V3 aman sampai VBAT ±3.3–3.4 V. Di bawah itu firmware kirim `battery_low`. Tetap diukur pakai scope pas WiFi TX.
+- Dengan LM66100, drop cuma dari dropout LDO di peak (±0.2–0.3 V) → 3V3 aman sampai VBAT ±3.3–3.4 V. Firmware kirim `battery_low` di **< 3.5 V** (masih ada waktu buat tukar pack) dan **cutoff < 3.4 V** (deep sleep). Tetap diukur pakai scope pas WiFi TX.
 - **Gak ada power off di tombol (1 Des).** Tahan tombol 3 detik = **SOS** (Audit M1). Mati total = cabut pack. Gak ada slide switch.
 
 ## Pin map (ESP32-C3 Super Mini)
@@ -29,10 +29,10 @@ Ngikutin spec sheet biar konsisten. LED status (GPIO4) di-drop karena requiremen
 
 | GPIO | Net | Ke | Catatan |
 |---|---|---|---|
-| 1 | IMU_INT | GY-521 INT | Motion / free-fall interrupt, bisa wake dari deep sleep |
+| 1 | IMU_INT | GY-521 INT | FIFO watermark / motion interrupt, bisa wake dari deep sleep. Free-fall dihitung di firmware, bukan interrupt FF (Audit 01 M4) |
 | 3 | VBAT_SENSE | Divider R1/R2 100k/100k + C3 100n | ADC1_CH3, atten 12 dB, VBAT = 2 × Vadc |
 | 5 | BTN | SW1 ke GND, R3 100k pull-up | Aktif LOW, debounce 30 ms di firmware. Tekan 1× = ACK, tahan 3 detik = SOS |
-| 6 / 7 | SDA / SCL | GY-521 + VCNL4040 | 100–400 kHz. Kalau error di kabel panjang, turunin ke 100 kHz |
+| 6 / 7 | SDA / SCL | GY-521 + VCNL4040 | **100 kHz** + bus recovery di firmware (kabel ke clip bisa lepas, Audit 01 M3) |
 | 10 | MOT_PWM | Gate Q1 lewat R4 100 Ω, R5 100k pull-down | LEDC ~20 kHz (di atas pendengaran) |
 | 20 | IR_INT | — | Opsional, butuh kabel ke-7. Default: VCNL4040 di-poll |
 | 0, 4 | — | — | Spare. GPIO0 = ADC cadangan kalau ganti ke TCRT5000 |
@@ -106,7 +106,7 @@ Angka di atas = parts demo yang perlu dibeli. Angka proposal (versi produk lengk
 | **Total** | **±85–105 mA** | **±25–35 mA** |
 | Runtime 500 mAh × 85% | **±4–5 jam** | **±12–17 jam** |
 
-Spec sheet nulis ±37 mA / 10.8 jam, masih masuk range ini. Angka ini dari datasheet; ukur pakai USB meter di prototype.
+Angka yang dipakai proposal: **±10 jam** (konservatif, 37 mA × derating 80%, sama dengan Spec Sheet). Range di atas dari datasheet; ukur pakai USB meter di prototype.
 
 ## Cara pack dipasang (CAD v5, acuan sejak 1 Des)
 - Pack **digeser masuk dari kiri** lewat rail di lid pod, dikunci snap arm. Ditarik ke samping kiri, karena kalau ke bawah pack nabrak brim (jalur tarik udah dicek di CAD).
@@ -128,7 +128,8 @@ Spec sheet nulis ±37 mA / 10.8 jam, masih masuk range ini. Angka ini dari datas
 - [ ] ESP32 dan IMU yang udah ada itu model apa? (pin map ini asumsi C3 Super Mini + GY-521)
 - [ ] Ukuran sel LiPo asli (CAD v5 asumsi 502540)
 - [x] Posisi motor + VCNL4040: **forehead clip (dahi)**, keputusan 1 Des
-- [ ] Generate ulang schematic (`make_schematic.py`) buat LM66100
+- [x] Generate ulang schematic (`make_schematic.py`) buat LM66100 (2 Des, `HelpMet.sch` rev 0.2)
+- [ ] Export ulang `Electrical Schematic.svg` + `HelpMet-Schematics.png` dari Fusion (masih rev 0.1)
 - [ ] C1 470 µF muat di CAD v5?
 - [ ] Panjang pogo pin yang dibeli → update CAD v5
-- [ ] Tes I2C 400 kHz lewat kabel; turunin ke 100 kHz kalau ada NACK
+- [ ] Tes I2C 100 kHz lewat kabel + bus recovery (cabut JST pas transaksi, bus harus pulih)

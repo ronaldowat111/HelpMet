@@ -77,12 +77,12 @@
 | Alur | Jalur | Disimpan? |
 |---|---|---|
 | Event CV (`zone_enter`, `unidentified_in_zone`, ...) | MQTT → backend → DB + Socket.IO `event:new` | Ya |
-| Eskalasi | Subset event CV / helm (`unidentified_in_zone`, `no_helmet_in_zone`, `sos`, `fall`, `helmet_off_in_zone`, `camera_down`) → Socket.IO `escalation` → bunyi + banner | Ya, + status ditangani |
+| Eskalasi | Subset event CV / helm / system (`unidentified_in_zone`, `no_helmet_in_zone`, `impact`, `fall`, `sos`, `helmet_off_in_zone`, `camera_down`, `cv_down`) → Socket.IO `escalation` → bunyi + banner. `ok` dari helm update eskalasi jadi "pekerja bilang OK". `dwell_long` cuma masuk feed | Ya, + status ditangani |
 | Tracks 5 Hz | MQTT `site/cv/tracks` → Socket.IO `tracks` (cuma diteruskan) | **Tidak** |
 | Zona otomatis 5 Hz | MQTT `site/cv/zones_auto` (cone, alat berat, kendaraan) → Socket.IO `zones_auto` (cuma diteruskan) | **Tidak** |
 | Aturan bahaya | UI → REST → DB → publish retained `site/config/rules` → CV reload | Ya |
 | Commissioning | UI → REST → backend publish `helm/{id}/cmd` (`test_buzz`) + `site/cv/commission` → tunggu `ack` (dengan `cid`) dari helm + `commission_marker_ok` dari CV → Socket.IO `commission:update` | Ya (hasil per helm per shift) |
-| Health CV | MQTT retained `site/cv/health` → Socket.IO `health`; backend set `stale` kalau > 3 detik gak ada | Tidak (cuma state terakhir) |
+| Health CV | MQTT retained `site/cv/health` → Socket.IO `health`; backend set `stale` kalau > 3 detik gak ada, lalu bikin event `cv_down` (source `system`) | State terakhir + event `cv_down` |
 | Status helm | `helm/+/status` (LWT), `helm/+/telemetry`, `helm/+/event` → update tabel `Helmet` → Socket.IO `helmet:update` | State terakhir + event penting |
 | Zona | Simpan di UI → REST → DB + `ZoneRevision` → publish retained `site/config/zones` → CV reload | Ya, dengan histori |
 | Video | CV `/stream` → proxy Express `/api/stream` → `<img>` | **Tidak pernah** |
@@ -139,7 +139,7 @@ Catatan:
 | `site/cv/tracks` | CV → backend | "Siapa di zona" realtime |
 | `site/cv/zones_auto` | CV → backend | Zona cone / alat berat / kendaraan buat digambar di live view |
 | `site/cv/health` (retained) | CV → backend | Banner CV/kamera mati |
-| `helm/+/event` | helm → backend | `ack` (dengan `aid` atau `cid`), `fall`, `sos`, `helmet_on/off`, `battery_low`, `boot` |
+| `helm/+/event` | helm → backend | `impact`, `fall`, `ok`, `ack` (dengan `aid` atau `cid`), `sos`, `helmet_on/off`, `battery_low`, `boot`. Daftar + aturan eskalasi di [[PRD Produk]] §9 |
 | `helm/+/status` (retained, LWT) | helm → backend | Online / offline |
 | `helm/+/telemetry` | helm → backend | Baterai, RSSI |
 | `site/config/zones` (retained) | backend → CV | Array zona statis, format sama dengan [[AI Design]] §5.8 |

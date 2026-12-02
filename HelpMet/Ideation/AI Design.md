@@ -166,10 +166,12 @@ Semua pengecekan pakai **foot point** (titik tengah bawah bbox orang). Kalau bbo
 | `no_helmet_in_zone` | Orang `no_helmet` di zona > 1 detik | Petugas K3 |
 | `helmet_off_in_zone` | Identified, tapi helm lapor `helmet_off` (P1) | Petugas K3 |
 | `helmet_offline_in_zone` | Identified, tapi helm `offline` (P1) | Petugas K3 |
-| `dwell_long` | Di zona > N detik | Petugas K3 |
+| `dwell_long` | Di zona > N detik | Log + feed (warn), bukan eskalasi |
 | `id_conflict` | 2 track klaim ID sama | Log |
 | `commission_marker_ok` / `commission_marker_fail` | Hasil cek marker commissioning | Dashboard |
-| `camera_down` / `cv_down` | Kamera putus / CV health mati | Petugas K3, dashboard merah |
+| `camera_down` | Kamera putus | Petugas K3, dashboard merah |
+
+`cv_down` **gak dikirim CV** (CV yang mati gak bisa lapor). Backend yang nurunin dari `site/cv/health` stale > 3 detik, lihat [[Web Stack]].
 
 **Alert fatigue:** pekerja yang memang tugasnya di zona atau dekat alat berat (operator, rigger, signalman) bakal digetarin terus. Usulan P1: `authorized_ids` per zona statis. Yang ada di whitelist nggak digetarin, tapi tetap dicatat.
 
@@ -188,7 +190,7 @@ Dashboard: backend Express subscribe MQTT, browser gak pernah ngomong langsung k
 | `site/cv/zones_auto` | CV → dashboard | 0, 5 Hz | `[{"id":"cone-1","type":"cone","polygon":[...]},{"id":"mach-4","type":"machinery","ellipse":[cx,cy,rx,ry]}]` |
 | `site/cv/health` | CV → dashboard | 0, retain, 1 Hz | `{"fps":17.2,"lat_p50_ms":120,"lat_p95_ms":210,"camera_ok":true,"zones_loaded":2}` |
 | `site/cv/commission` | backend → CV | 1 | `{"cid":"c9","helm_id":3,"timeout_s":15}` |
-| `helm/+/event`, `helm/+/status` | helm → CV | — | Di-subscribe buat fusion status helm |
+| `helm/+/event`, `helm/+/status` | helm → CV | — | Di-subscribe buat fusion status helm. Daftar event helm di [[PRD Produk]] §9 |
 | `site/config/zones` | backend → CV | 1, retain | Array zona statis (format di bawah). CV reload tiap ada pesan baru |
 | `site/config/rules` | backend → CV | 1, retain | Config aturan otomatis (format di bawah) |
 

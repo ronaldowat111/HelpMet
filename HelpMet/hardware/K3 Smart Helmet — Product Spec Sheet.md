@@ -36,24 +36,24 @@ Semua elektronik ada di pod belakang, kecuali motor getar dan VCNL4040 yang ada 
 | Bagian | Spesifikasi |
 | --- | --- |
 | MCU | ESP32-C3 SuperMini: WiFi 2.4 GHz + BLE, LDO 3.3 V onboard |
-| Sensor benturan | MPU6050 (GY-521), I2C 0x68, accel-only 100 Hz, interrupt ke GPIO1 |
+| Sensor benturan | MPU6050 (GY-521), I2C 0x68, accel-only **≥ 1 kHz + DLPF ±260 Hz**, dibaca dari FIFO (free-fall dihitung di firmware, bukan interrupt FF, Audit 01 M4). INT ke GPIO1 (FIFO watermark / motion, wake) |
 | Sensor helm dipakai | VCNL4040 IR proximity, I2C 0x60, dibaca tiap 1 detik, interrupt opsional ke GPIO20 |
 | Aktuator | Coin vibration motor 10 mm 3 V, lewat AO3400 MOSFET (PWM GPIO10) + diode flyback 1N4148 |
 | Input | 1 tombol tactile 12 mm di belakang pod: tekan singkat = ACK / "saya OK", tahan 3 detik = SOS. **Tombol gak bisa matiin helm** |
 | Indikator | **Tidak ada LED.** Output cuma getar (1 Des) |
 | Baterai | Pack LiPo 1S **±500 mAh** + PCM, bisa dilepas, kontak 3 pogo pin, keyed (tidak bisa terpasang terbalik), nomor pack di housing |
-| Monitor baterai | Divider 100k/100k ke ADC GPIO3; < 3.5 V = `battery_low`, < 2.5 V = pack dilepas |
+| Monitor baterai | Divider 100k/100k ke ADC GPIO3; < 3.5 V = `battery_low` (masih ada waktu buat tukar pack), < 3.4 V = cutoff (deep sleep). Pack dilepas = helm mati, kedeteksi lewat LWT `offline` |
 | Power lain | **LM66100 ideal diode** (VBAT → 5V, lindungi pack dari USB) + bulk cap 220 µF (470 µF kalau muat di CAD v5) buat lonjakan TX WiFi. **Gak ada saklar**: mati = cabut pack. Detail di [[Electrical Design]] |
 | Charging | **Tidak di helm.** Pack di-charge di dock 4-bay di pos (4× TP4056) |
 | Konektivitas | WiFi + MQTT ke broker Mosquitto lokal di site, jalan tanpa internet |
-| Ganti baterai | Pack dicabut, lalu helm mati dan reboot beberapa detik setelah pack baru masuk (supercap sengaja dihapus supaya pod kecil) |
+| Ganti baterai | Pack dicabut, helm mati, lalu reboot pas pack baru masuk (supercap sengaja dihapus supaya pod kecil). Fast boot (static IP, BSSID + channel di NVS): target online lagi < 1 detik setelah boot |
 
 **Pin mapping ESP32-C3:**
 
 | GPIO | Ke | Catatan |
 | --- | --- | --- |
-| 6 / 7 | SDA / SCL (MPU6050, VCNL4040) | I2C 400 kHz, pull-up 4.7k kalau modul belum punya |
-| 1 | MPU6050 INT | Free-fall/motion interrupt, juga wake dari light sleep |
+| 6 / 7 | SDA / SCL (MPU6050, VCNL4040) | I2C **100 kHz** + bus recovery di firmware (kabel ke clip bisa lepas, Audit 01 M3), pull-up 4.7k kalau modul belum punya |
+| 1 | MPU6050 INT | FIFO watermark / motion interrupt, juga wake dari light sleep |
 | 20 | VCNL4040 INT | Opsional |
 | 10 | Gate AO3400 → motor | Gate 100 Ω, pull-down 100k |
 | 5 | Tombol ACK/SOS | Pull-up internal, aktif LOW, debounce 30 ms |
@@ -92,7 +92,7 @@ Pod + pack berukuran **61 × 33,8 × 21 mm** dan nonjol sekitar **22,5 mm** dari
 
 | Komponen | Spesifikasi |
 | --- | --- |
-| Deteksi orang + bahaya | Satu model pretrained [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120, AGPL-3.0): `Person`, `NO-Hardhat`, `machinery`, `vehicle`, `Safety Cone`. Tidak dilatih dari awal |
+| Deteksi orang + bahaya | Satu model pretrained [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120, AGPL-3.0): `Person`, `Hardhat`, `NO-Hardhat`, `machinery`, `vehicle`, `Safety Cone`. Tidak dilatih dari awal |
 | Zona bahaya | (1) Poligon yang digambar petugas K3, bisa diaktif/nonaktifkan (tepi lantai terbuka, bawah perancah, galian). (2) Area dari kumpulan safety cone. (3) Radius di sekitar alat berat. (4) Radius di sekitar kendaraan |
 | Cek masuk zona | Foot point pekerja di dalam zona + hysteresis |
 | Identifikasi | Decode ArUco (OpenCV, `DICT_4X4_50`) + tracking antar-frame supaya ID tetap nempel waktu marker sempat ketutup |
@@ -116,7 +116,7 @@ Kontrak MQTT/HTTP lengkap ada di [[AI Design]] §5.8.
 | --- | --- | --- | --- |
 | `helm/{id}/alert` | CV → helm | **0** | Heartbeat tiap 200 ms selama di zona: `aid`, zona, timestamp, `ttl_ms` |
 | `helm/{id}/cmd` | Backend → helm | 1 | `test_buzz` + `cid` (commissioning) |
-| `helm/{id}/event` | Helm → server | 1 | `ack` (dengan `aid` atau `cid`), `fall`, `sos`, `battery_low`, `boot`, `helmet_on`, `helmet_off` |
+| `helm/{id}/event` | Helm → server | 1 | `impact` (peak g), `fall`, `ok`, `ack` (dengan `aid` atau `cid`), `sos`, `helmet_on`, `helmet_off`, `battery_low`, `boot`. Daftar lengkap + eskalasi di [[PRD Produk]] §9 |
 | `helm/{id}/telemetry` | Helm → server | 0 | Tegangan baterai, RSSI, tiap 5 detik |
 | `helm/{id}/status` | Helm/broker → server | 1, retain | `online`, atau `offline` lewat LWT |
 
@@ -140,11 +140,11 @@ Semua angka di bawah masih estimasi dari datasheet atau target desain, dan harus
 
 | Parameter | Target / estimasi | Cara ukur |
 | --- | --- | --- |
-| Latency CCTV → helm getar | ±135–450 ms, target p95 < 1 detik | 50 alert, log timestamp publish → motor ON |
-| Konsumsi daya rata-rata | ±37 mA (WiFi modem-sleep) | USB meter / multimeter |
-| Daya tahan per pack | ±10,8 jam (500 mAh × 80% ÷ 37 mA) | Jalan 8 jam, catat tegangan tiap jam |
+| Latency CCTV → helm getar | Target **< 500 ms** (CV p95 ≤ 250 ms). Batas yang dijanjiin ke pekerja: < 1 detik | 50 alert, diukur RTT/2 (helm echo `aid`), karena gak ada jam sinkron (Audit 01 M6) |
+| Konsumsi daya rata-rata | ±25–37 mA (WiFi modem-sleep) | USB meter / multimeter |
+| Daya tahan per pack | **±10 jam** (angka konservatif proposal: 500 mAh × 80% ÷ 37 mA). Range datasheet 10–17 jam | Jalan 8 jam, catat tegangan tiap jam |
 | Helm mati terdeteksi `offline` | < 15 detik (keepalive 10 detik + LWT) | Cabut pack, lihat dashboard |
-| Ganti pack | Helm reboot dan online lagi dalam beberapa detik | Ukur waktu dari pack baru masuk sampai `online` |
+| Ganti pack | Online lagi < 1 detik setelah boot (fast boot) | Ukur waktu dari pack baru masuk sampai `online` |
 | Fall detection | 0 miss dari 20 jatuh (1,5 m ke matras), ≤ 2 false positive dari 50 gerakan normal | Tes jatuh + jongkok/angguk/jalan |
 | Wear detection | 0 salah status setelah debounce | 5 orang beda rambut/warna kulit pakai-lepas 10×, helm ditaruh di meja dan mepet tembok |
 | Getaran terasa | 5/5 orang sadar dalam < 2 detik | Tes sambil ada noise dan aktivitas |
@@ -197,7 +197,7 @@ MVP difokuskan supaya 3 fitur inti dan alur CCTV → helm yang tepat jalan mulus
 
 **Open questions:**
 
-- [ ] Boleh nggak bawa helm/pod yang sudah dirakit ke Hacking Day? Guidebook melarang membawa progres produk fungsional yang dibuat sebelum sesi, jadi perlu ditanyakan ke panitia di Technical Meeting
+- [ ] Boleh nggak bawa helm/pod yang sudah dirakit ke Hacking Day? Guidebook melarang membawa progres produk fungsional yang dibuat sebelum sesi. **Email panitia sekarang**, jangan nunggu Technical Meeting 18 Jan (Audit 01 M7)
 - [ ] Ukuran asli sel ±500 mAh, breakout VCNL4040, pogo pin, dan tinggi aktuator tombol, buat finalisasi CAD
 - [ ] Model helm yang dipakai buat demo, supaya saddle bisa di-fit ke cangkang yang asli
 - [ ] Threshold VCNL4040 dan fall detection, divalidasi di prototype

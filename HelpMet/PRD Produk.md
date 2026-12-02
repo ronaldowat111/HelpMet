@@ -90,12 +90,12 @@ Tiga komponen: **CV server**, **helm HelpMet**, **dashboard petugas K3**. Semua 
 |---|---|---|
 | **Getar di zona** | Getar selama heartbeat `helm/{id}/alert` datang, stop sendiri > 1 detik tanpa pesan. Duty PWM ≈ 3.0 / VBAT biar getaran konsisten dari pack penuh sampai mau habis | — |
 | **Commissioning** | `test_buzz` di `helm/{id}/cmd` → getar sekali → pekerja tekan tombol | `ack` (+`cid`) |
-| **Benturan** (benda jatuh kena helm) | Lonjakan \|a\| di atas threshold | `impact` (peak g) |
+| **Benturan** (benda jatuh kena helm) | Lonjakan \|a\| di atas threshold → eskalasi langsung ke petugas K3. Pekerja bisa tekan 1× = `ok` (dashboard tandai "pekerja bilang OK") | `impact` (peak g) → `ok` |
 | **Pekerja jatuh** | Free-fall (\|a\| < 0,4 g > 250 ms) → impact → diam. Dihitung di firmware dari FIFO (jangan andelin interrupt free-fall MPU6050, Audit M4). Habis itu countdown SOS 10 detik | `fall` → `sos` / `ok` |
 | **Helm jatuh vs orang jatuh** | Habis "jatuh", IR langsung baca gak dipakai → kemungkinan helmnya yang jatuh. Dashboard tandai beda | `fall` + `helmet_off` |
 | **Deteksi dipakai** | VCNL4040 di dahi, poll 1 Hz. Gak ada kepala > 10 detik = `helmet_off`. Ada kepala tapi IMU diam total > 5 menit = `helmet_off` (helm ditaruh) | `helmet_on` / `helmet_off` |
 | **Tombol** | 1× = `ack` saat alert / commissioning, `ok` saat countdown SOS. Tahan 3 detik = `sos`. Debounce 30 ms. Ring pelindung biar gak kepencet | `ack` / `ok` / `sos` |
-| **Baterai hot-swap** | Pack ±500 mAh dicabut → helm mati → pack baru masuk → fast boot (static IP, BSSID + channel di NVS, MQTT clean session). Target online lagi < 1 detik setelah boot | `boot`, `battery_low` |
+| **Baterai hot-swap** | Pack ±500 mAh dicabut → helm mati → pack baru masuk → fast boot (static IP, BSSID + channel di NVS, MQTT clean session). Target online lagi < 1 detik setelah boot. `battery_low` di VBAT < 3,5 V, cutoff (deep sleep) < 3,4 V | `boot`, `battery_low` |
 
 Threshold impact, free-fall, dan durasi diam ditentukan dari uji jatuh (titik awal: impact 3–10 g, diam 2–5 detik). IMU sampling ≥ 1 kHz + DLPF ±260 Hz supaya peak benturan gak kelewat (Audit M4).
 
@@ -132,7 +132,7 @@ Pin: IMU_INT GPIO1 · VBAT_SENSE GPIO3 (divider 100k/100k) · BTN GPIO5 · SDA/S
 | Arus rata-rata | ±85–105 mA | ±25–37 mA |
 | Runtime 500 mAh | ±4–5 jam | ±10–17 jam (cukup 1 shift 8–10 jam) |
 
-Angka dari datasheet, wajib diukur pakai USB meter di prototype.
+Angka dari datasheet, wajib diukur pakai USB meter di prototype. **Angka yang dipakai proposal: ±10 jam** (konservatif, 37 mA × derating 80%).
 
 - **Biaya elektronik per helm:** **±Rp240 ribu** (belum termasuk helm, termasuk LM66100, tanpa LED/switch). Yang perlu dibeli buat demo ±Rp95–130 ribu karena sebagian part udah punya.
 - **Per site:** pack cadangan ±Rp60 ribu, dock charger 4-bay (4× TP4056) ±Rp80 ribu per pos, mini PC + access point, CCTV pakai yang udah ada (demo: webcam).
@@ -189,11 +189,12 @@ Model: AGPL-3.0, kredit ke yihong1120. Lisensi dataset (Roboflow) dicek dulu. Ka
 | `unidentified_in_zone` | Orang berhelm di zona tanpa identitas > 1 detik | critical |
 | `no_helmet_in_zone` | Orang tanpa helm di zona > 1 detik | critical |
 | `helmet_off_in_zone` · `helmet_offline_in_zone` | Identified tapi helm dilepas / offline (P1) | critical |
-| `dwell_long` | Di zona > N detik | warn |
+| `dwell_long` | Di zona > N detik. **Log aja, bukan eskalasi** (biar gak jadi alat ngawasin) | warn |
 | `id_conflict` | 2 track klaim ID sama | info |
 | `commission_marker_ok` / `commission_marker_fail` | Hasil cek marker commissioning | info / warn |
-| `camera_down` · `cv_down` | Kamera putus / health CV mati | critical |
-| `fall` · `sos` (dari helm) | Jatuh / SOS | critical |
+| `camera_down` | Kamera putus (dikirim CV yang masih hidup) | critical |
+| `cv_down` | **Diturunin backend** (source `system`): `site/cv/health` gak datang > 3 detik. CV yang mati gak bisa lapor sendiri | critical |
+| `impact` · `fall` · `sos` (dari helm) | Benturan / jatuh / SOS. Daftar event helm di §9 | critical |
 
 **Alert fatigue (P1):** `authorized_ids` per zona (operator, rigger, signalman) gak digetarin tapi tetap dicatat. Plus jadwal aktif zona.
 
@@ -261,7 +262,7 @@ Gak boleh ada: foto wajah, galeri / snapshot pelanggaran, ranking/skor pelanggar
 |---|---|---|---|
 | `helm/{id}/alert` | CV → helm | **0** | `{"aid":"a1b2","zones":["Z1"],"ts":...,"ttl_ms":1000}` tiap 200 ms selama di zona |
 | `helm/{id}/cmd` | backend → helm | 1 | `{"type":"test_buzz","cid":"c9"}` |
-| `helm/{id}/event` | helm → CV, backend | 1 | `impact` (peak g), `fall`, `ok`, `ack` (+`aid` / `cid`), `sos`, `helmet_on`, `helmet_off`, `battery_low`, `boot` |
+| `helm/{id}/event` | helm → CV, backend | 1 | Lihat tabel event helm di bawah |
 | `helm/{id}/telemetry` | helm → backend | 0 | Tegangan baterai, RSSI, tiap 5 detik |
 | `helm/{id}/status` | helm/broker → CV, backend | 1, retain | `online` / `offline` (LWT, keepalive 10 detik) |
 | `site/cv/event` | CV → backend | 1 | `{"type":"zone_enter","helm_id":3,"track_id":17,"zone":"Z1","zone_type":"static","aid":"a1b2","ts":...,"conf":0.82}` |
@@ -271,6 +272,19 @@ Gak boleh ada: foto wajah, galeri / snapshot pelanggaran, ranking/skor pelanggar
 | `site/cv/commission` | backend → CV | 1 | `{"cid":"c9","helm_id":3,"timeout_s":15}` |
 | `site/config/zones` | backend → CV | 1, retain | Array zona statis. CV reload tiap ada pesan baru |
 | `site/config/rules` | backend → CV | 1, retain | `{"cone":{...},"machinery":{...},"vehicle":{...},"no_helmet_escalation":true,"min_conf":0.4}` |
+
+**Event helm (`helm/{id}/event`)** — satu-satunya daftar, dokumen lain link ke sini:
+
+| `type` | Kapan | Payload | Eskalasi ke petugas K3? |
+|---|---|---|---|
+| `impact` | Benturan di atas threshold (benda kena helm) | `peak_g` | **Ya**, critical |
+| `fall` | Free-fall → impact → diam, mulai countdown SOS 10 detik | `peak_g` | **Ya**, critical (banner "countdown") |
+| `ok` | Tombol 1× setelah `impact` / selama countdown | `ref` (event yang dibatalkan) | Update eskalasi jadi "pekerja bilang OK" |
+| `sos` | Countdown habis, atau tombol tahan 3 detik | `reason`: `fall_timeout` / `manual` | **Ya**, critical |
+| `ack` | Tombol 1× saat alert / commissioning | `aid` atau `cid` | Gak (dicatat: time-to-ACK / commissioning) |
+| `helmet_on` / `helmet_off` | Status dipakai berubah (debounce) | — | Gak sendiri. Jadi `helmet_off_in_zone` kalau digabung CV (P1) |
+| `battery_low` | VBAT < 3,5 V | `vbat` | Gak (kartu helm kuning) |
+| `boot` | Tiap boot (ganti pack) | `reset_reason` | Gak. `reset_reason` brownout = kemungkinan impact (P1, Audit 01 M2) |
 
 Client ID helm = `helm-{id}`, **clean session**. ACL: helm cuma boleh publish ke `helm/{id}/event,status,telemetry` miliknya dan subscribe `helm/{id}/alert,cmd`. Cuma backend yang boleh publish `site/config/*`, `site/cv/commission`, `helm/+/cmd`. Browser gak pegang kredensial broker. Format lengkap di [[AI Design]] §5.8.
 
@@ -381,4 +395,5 @@ Sumber kebenaran zona + aturan = DB backend (ada histori). CV stateless. Belum a
 - [ ] Model ESP32, IMU, dan ukuran sel LiPo yang udah dimiliki (CAD v5 asumsi 502540)
 - [ ] C1 470 µF muat di CAD v5?
 - [ ] Feedback getar pendek setelah tekan tombol "OK" (bukan pola alert kedua)?
+- [ ] `impact` tanpa jatuh: cukup eskalasi + tombol `ok` (sekarang), atau ikut countdown SOS 10 detik kayak `fall`? (Audit 02 M6)
 - [ ] Boleh bawa pod/helm yang udah dirakit ke Hacking Day? Email panitia sekarang (Audit M7)

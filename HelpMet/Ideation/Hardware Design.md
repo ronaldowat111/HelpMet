@@ -22,7 +22,7 @@
 - **Komunikasi:** WiFi langsung ke server (ESP32 → broker di laptop).
 - **Latency alert:** < 500 ms end-to-end (CCTV deteksi → helm getar).
 - **Uplink:** impact event, worn/not worn, battery level, ACK alert.
-- **Offline:** belum dipikirin buat demo.
+- **Offline:** ~~belum dipikirin buat demo~~ → state `OFFLINE`: event disimpan di buffer, reconnect, lalu dikirim ulang (QoS 1). Alert gak di-buffer (QoS 0, clean session). Lihat [[PRD Produk]] §6.1.
 - **Impact:** deteksi benda jatuh kena helm + pekerja jatuh.
 - **Worn:** IR proximity sensor ngadep kepala.
 - **Habis impact:** petugas K3 dapat notif; pekerja bisa tekan tombol belakang buat "I'm OK".
@@ -44,7 +44,7 @@ Estimasi demo ±Rp120–140rb (harga perkiraan).
 | Bagian | Demo | Spec proposal (produk) |
 |---|---|---|
 | MCU | ESP32-C3 Super Mini (kecil, WiFi) | sama / modul C3 di custom PCB |
-| Impact + fall | IMU yang udah ada (MPU6050 / LSM6DS3), ±16g, sampling ≥400 Hz | high-g accel ±200g (ADXL375 / H3LIS331) + IMU |
+| Impact + fall | IMU yang udah ada (MPU6050 / LSM6DS3), ±16g, sampling ≥ 1 kHz + DLPF ±260 Hz, baca dari FIFO (Audit 01 M4) | high-g accel ±200g (ADXL375 / H3LIS331) + IMU |
 | Worn | IR proximity (VCNL4040 I2C, atau TCRT5000 lebih murah) | sama |
 | Getar | coin motor ERM + MOSFET AO3400 + flyback diode | haptic driver (DRV2605) |
 | Power | LiPo 1S 500 mAh + protection di pack, LM66100 ideal diode, LDO 3.3V | sama + konektor pogo pin sealed |
@@ -54,13 +54,13 @@ Estimasi demo ±Rp120–140rb (harga perkiraan).
 Broker Mosquitto jalan di laptop yang sama dengan CV. Kontrak lengkap di [[AI Design]] §5.8, client ID `helm-{id}`.
 - `helm/{id}/alert` (CV → helm, **QoS 0**, clean session): heartbeat tiap ~200 ms selama pekerja masih di zona. Helm stop getar sendiri kalau > 1 detik gak ada pesan, jadi gak bakal getar terus kalau pesan "stop" hilang. QoS 0 supaya gak ada heartbeat basi yang numpuk pas reconnect (Audit C6).
 - `helm/{id}/cmd` (backend → helm, QoS 1): `test_buzz` + `cid` buat commissioning.
-- `helm/{id}/event` (helm → server, QoS 1): `fall` (peak g, jenis hit/fall), `helmet_on` / `helmet_off`, `ack` (dengan `aid` atau `cid`), `sos`, `battery_low`, `boot`.
+- `helm/{id}/event` (helm → server, QoS 1): `impact` (peak g, benda kena helm), `fall` (pekerja jatuh), `ok` (batal countdown), `ack` (dengan `aid` atau `cid`), `sos`, `helmet_on` / `helmet_off`, `battery_low`, `boot`. Daftar lengkap + mana yang dieskalasi di [[PRD Produk]] §9.
 - `helm/{id}/telemetry` (QoS 0, tiap 5 detik): baterai, RSSI.
 - `helm/{id}/status` (retained): `online`, Last Will `offline`.
 
 ### Deteksi impact
-- **Benda jatuh:** lonjakan |a| > threshold (~8–10g). Di ±16g sensor bisa mentok, buat demo tetap kebaca "pukulan keras".
-- **Pekerja jatuh:** free-fall (|a| < 0.4g selama >250 ms) → impact → diam / orientasi berubah ~5 detik.
+- **Benda jatuh:** lonjakan |a| > threshold (titik awal 3–10 g, divalidasi di breadboard) → event `impact`. Di ±16g sensor bisa mentok, buat demo tetap kebaca "pukulan keras".
+- **Pekerja jatuh:** free-fall (|a| < 0.4g selama >250 ms) → impact → diam / orientasi berubah (2–5 detik, divalidasi) → event `fall` → countdown SOS 10 detik.
 - **Helm jatuh vs orang jatuh:** kalau habis "jatuh" IR langsung baca not worn, kemungkinan helmnya yang jatuh. Dashboard tandai beda biar gak false alarm.
 
 ### Hot-swap (fast boot)

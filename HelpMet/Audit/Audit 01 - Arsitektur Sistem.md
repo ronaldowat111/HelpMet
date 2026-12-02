@@ -119,6 +119,6 @@ Arsitekturnya solid buat level hackathon: jalur alert dipisah dari dashboard, lo
 - [x] 3. Pola getar sistem ditolak, alarm area roadmap. "Diam ≠ aman" tetap ditulis terang-terangan di proposal (C1, M5) · 1 Des
 - [x] 4. **Commissioning check** masuk flow + wireframe + build final (C2) · 1 Des
 - [ ] 5. Email panitia soal aturan hardware (M7)
-- [ ] 6. Tulis ulang [[Draft Proposal]] ngikutin [[PRD Proposal]] v2
+- [x] 6. Tulis ulang [[Draft Proposal]] ngikutin [[PRD Proposal]] v2 · 2 Des (lihat [[Audit 02 - Produk, Bisnis & Konsistensi]] C6)
 
 Fix elektrikal (C5, C6, M2–M4) bisa nunggu breadboard, tapi LM66100 masukin BOM dari sekarang.

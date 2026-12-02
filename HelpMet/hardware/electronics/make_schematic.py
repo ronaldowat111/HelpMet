@@ -2,7 +2,8 @@
 
     python make_schematic.py
 
-Isinya sama dengan Ideation/Electrical Schematic.svg (rev 0.1). Semua komponen ada di
+Rev 0.2 (1 Des 2026): D1 B5819W -> LM66100 ideal diode (Audit 01 C5), tombol gak ada soft-off
+(tahan 3 s = SOS), I2C 100 kHz. Ideation/Electrical Schematic.svg masih rev 0.1. Semua komponen ada di
 library "helpmet" yang ke-embed di file, tanpa package (schematic-only). Kalau nanti mau
 bikin PCB, tinggal ganti device ke library Fusion yang punya footprint.
 
@@ -211,6 +212,7 @@ module_sym('ESP32C3_SUPERMINI',
 module_sym('GY521', ['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT'], [], 12.7)
 module_sym('VCNL4040', ['GND', 'VIN', 'SDA', 'SCL', 'INT'], [], 10.16)
 module_sym('PCM_1S', ['B+', 'B-'], ['P+', 'P-'], 7.62)
+module_sym('LM66100', ['VIN', 'CE', 'GND'], ['VOUT', 'ST'], 5.08)
 conn_sym('POGO3', ['2', '3', '1'], 'L', G)
 conn_sym('CONN6_L', ['1', '2', '3', '4', '5', '6'], 'L', 5.08)
 conn_sym('CONN6_R', ['1', '2', '3', '4', '5', '6'], 'R', 5.08)
@@ -233,6 +235,7 @@ DEVSETS = {
     'GY521': ('GY521', 'U', False, 'GY-521 MPU6050 breakout'),
     'VCNL4040': ('VCNL4040', 'U', False, 'VCNL4040 IR proximity breakout'),
     'PCM_1S': ('PCM_1S', 'U', False, 'Proteksi LiPo 1S (DW01A + 8205A)'),
+    'LM66100': ('LM66100', 'D', False, 'Ideal diode 1.5 A, CE aktif LOW (SC-70-6)'),
     'POGO3': ('POGO3', 'J', True, 'Konektor pogo 3P 2.54 mm'),
     'CONN6_L': ('CONN6_L', 'J', True, 'Konektor / solder pad 6P'),
     'CONN6_R': ('CONN6_R', 'J', True, 'Konektor 6P'),
@@ -333,12 +336,14 @@ seg('VBAT_SENSE', [('R1', '1'), ('R2', '2'), ('C3', '2')],
     [[r1b, node], [node, r2t], [node, c3t], [c3t, (124.46, c3t[1])]],
     [(124.46, c3t[1], 'R0')])
 
-part('D1', 'D_SCHOTTKY', 'B5819W', 144.78, 218.44)
+part('D1', 'LM66100', 'LM66100', 147.32, 213.36)
 part('U1', 'ESP32C3_SUPERMINI', 'ESP32-C3 SUPER MINI', 177.8, 200.66)
-a = P('D1', 'A')
+a = P('D1', 'VIN')
 sp = supply('VBAT', 134.62, 220.98)
-seg('VBAT', [('D1', 'A'), (sp, 'VBAT')], [[a, (134.62, a[1]), (134.62, 220.98)]])
-seg('5V_IN', [('D1', 'C'), ('U1', '5V')], [[P('D1', 'C'), P('U1', '5V')]])
+seg('VBAT', [('D1', 'VIN'), (sp, 'VBAT')], [[a, (134.62, a[1]), (134.62, 220.98)]])
+seg('5V_IN', [('D1', 'VOUT'), ('U1', '5V')], [[P('D1', 'VOUT'), P('U1', '5V')]])
+stub('GND', 'D1', 'CE', 2.54, 'GND')     # CE aktif LOW -> selalu on
+stub('GND', 'D1', 'GND', 2.54, 'GND')
 
 # ---------- U1 ----------
 stub('GND', 'U1', 'GND')
@@ -444,17 +449,19 @@ x, y = P('U3', 'INT')
 txt(x - 1.27, y + 0.508, 'nc', 1.27, 97, 'bottom-right')
 x, y = P('J1', '3')
 txt(x + 7.62, y - 0.635, 'spare (ID/NTC)', 1.27)
-txt(66.04, 119.38, 'SW1: power / I\'m OK / SOS', 1.27)
+x, y = P('D1', 'ST')
+txt(x + 1.27, y + 0.508, 'nc', 1.27)
+txt(66.04, 119.38, 'SW1: 1x = OK/ACK, tahan 3 s = SOS', 1.27)
 txt(66.04, 116.84, 'aktif LOW, wake deep sleep', 1.27)
 txt(289.56, 113.03, 'jendela IR ngadep kepala -> worn', 1.27)
 
 PIN_MAP = [
     ('PIN MAP U1 (ESP32-C3 Super Mini)', ''),
-    ('GPIO1   IMU_INT', 'motion/free-fall int, wake'),
+    ('GPIO1   IMU_INT', 'FIFO/motion int, wake'),
     ('GPIO3   VBAT_SENSE', 'ADC1_CH3, divider 1:2'),
     ('GPIO5   BTN', 'aktif LOW, wake deep sleep'),
     ('GPIO6   SDA', 'I2C IMU + IR'),
-    ('GPIO7   SCL', '100-400 kHz'),
+    ('GPIO7   SCL', '100 kHz + bus recovery'),
     ('GPIO10  MOT_PWM', 'LEDC ~20 kHz -> Q1'),
     ('GPIO20  IR_INT', 'opsional (kabel ke-7)'),
     ('GPIO0/4 spare', 'GPIO0 = ADC cadangan'),
@@ -473,10 +480,10 @@ for left, right in PIN_MAP:
 
 NOTES = [
     'CATATAN',
-    '1. D1 ngeblok USB 5V biar gak nge-charge LiPo lewat pin 5V pas flashing dengan pack kepasang.',
+    '1. D1 LM66100 (ideal diode, ~28 mV di 350 mA) ngeblok USB 5V biar gak nge-charge LiPo pas flashing.',
     '2. Motor 3V disupply VBAT (3.0-4.2 V): duty PWM = 3.0 / VBAT biar motor gak overdrive.',
-    '3. Tahan tombol 3 s = soft-off (deep sleep, ~60 uA). Mati total = cabut pack.',
-    '4. Cabut LED power di Super Mini & GY-521. Cutoff low-battery di firmware: VBAT ~3.4 V.',
+    '3. Tahan tombol 3 s = SOS. Gak ada power off di tombol / saklar. Mati total = cabut pack.',
+    '4. Cabut LED power di Super Mini & GY-521. battery_low < 3.5 V, cutoff (deep sleep) < 3.4 V.',
     '5. Q1, D1, D2, R1-R5, C1-C3 di satu perfboard di dalam pod. C1 low-profile (polymer/tantalum).',
 ]
 y = 96.52
@@ -486,7 +493,7 @@ for n in NOTES:
 
 txt(304.8, 30.48, 'HelpMet - Helmet Electronics', 2.54)
 txt(304.8, 25.4, 'Prototype demo (modul + perfboard)', 1.778)
-txt(304.8, 21.59, 'Rev 0.1 - 30 Nov 2026 - Sheet 1/1', 1.778)
+txt(304.8, 21.59, 'Rev 0.2 - 1 Des 2026 - Sheet 1/1', 1.778)
 txt(304.8, 17.78, 'Hackvidia - Arkavidia 11.0', 1.778)
 txt(304.8, 13.97, 'Draft, belum diverifikasi di breadboard', 1.27)
 
@@ -571,7 +578,7 @@ def build_xml():
           visible='no' if num == 93 else 'yes', active='yes')
 
     sch = E(drawing, 'schematic', xreflabel='%F%N/%S.%C%R', xrefpart='/%S.%C%R')
-    E(sch, 'description').text = 'HelpMet helmet electronics, rev 0.1 (generated by make_schematic.py)'
+    E(sch, 'description').text = 'HelpMet helmet electronics, rev 0.2 (generated by make_schematic.py)'
     libs = E(sch, 'libraries')
     lib = E(libs, 'library', name='helpmet')
     E(lib, 'description').text = 'Library schematic-only buat HelpMet (tanpa footprint)'
