@@ -2,15 +2,16 @@
 
 > Status: v2 (1 Des 2026), disinkronin ke [[PRD Produk]] v2 (sumber kebenaran spec + interface contract) dan [[PRD Proposal]] v2. Yang ditandai **Usulan** belum locked.
 > Terkait: [[Hardware Design]], [[Web Stack]], [[K3 Smart Helmet — Product Spec Sheet]], [[Ide dan Keputusan]]
+> **v3 (2 Des, Audit 02):** kamera zona khusus 3–4 m (CCTV yang ada opsional) · alat berat/kendaraan didemoin lewat video replay · radius alat berat dari max(w,h) bbox + median · operator di kabin diabaikan · whitelist dihapus · timeout heartbeat 3 detik, pola getar diurus helm · commissioning pas helm masuk site · dataset CC BY 4.0.
 > **v2:** zona dinamis crane (hazard tag / open-vocab) dihapus. Deteksi bahaya pakai model [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120). Alert QoS 0. Commissioning P0. Snapshot event dihapus.
 
 ## Yang sudah locked
-- CCTV + computer vision deteksi **area tidak aman** dan kasih alert kalau ada pekerja di dalamnya.
-- **Satu model** Construction-Hazard-Detection (yihong1120, AGPL-3.0) buat deteksi orang + bahaya. Gak ada training.
-- Aturan bahaya di final (semua P0, didemoin live): **zona gambar** · **area cone** · **dekat alat berat** · **dekat kendaraan** → helm getar. **Orang tanpa helm** di zona → eskalasi.
+- **Kamera zona khusus** (3–4 m, ngadep area bahaya) + computer vision deteksi **area tidak aman** dan kasih alert kalau ada pekerja di dalamnya. CCTV yang ada opsional (marker gak kebaca dari 6–10 m, jadi cuma eskalasi tanpa identitas).
+- **Satu model** Construction-Hazard-Detection (yihong1120, AGPL-3.0, dataset CC BY 4.0) buat deteksi orang + bahaya. Gak ada training.
+- Aturan bahaya di final (semua P0): **zona gambar** · **area cone** · **dekat alat berat** · **dekat kendaraan** → helm getar. **Orang tanpa helm** di zona → eskalasi. Demo: alat berat + kendaraan lewat **video replay**, sisanya live.
 - Identifikasi pekerja: **ArUco marker** di helm (`DICT_4X4_50`, ID = nomor helm) + tracking. Matching IMU ditunda.
 - Alert dikirim ke helm pekerja yang bersangkutan, **satu pola getar**. Heartbeat 200 ms + `aid`, **QoS 0**.
-- **Commissioning awal shift** (P0): CV konfirmasi marker N kebaca.
+- **Commissioning pas helm masuk site** (P0): CV konfirmasi marker N kebaca. Harian cukup self-test di helm (gak lewat CV).
 - CV + broker jalan **lokal** di site (bukan cloud). Target end-to-end CCTV → helm getar **< 500 ms**.
 - **Gak ada gambar yang disimpan**, termasuk snapshot kejadian.
 
@@ -43,16 +44,16 @@ Persepsinya (deteksi bahaya) sama kayak sistem AI CCTV K3 yang udah ada, termasu
 2. Sebagai pekerja, helm saya **nggak** getar kalau yang masuk zona orang lain.
 3. Sebagai petugas K3, saya bisa gambar poligon zona di atas tampilan kamera, lalu nyalain/matiin. Atau cukup pasang cone di lapangan.
 4. Sebagai petugas K3, saya dapat notif kalau ada orang di zona yang nggak bisa di-alert lewat helm (termasuk orang tanpa helm).
-5. Sebagai petugas K3, di awal shift saya bisa mastiin helm N beneran getar, marker N kebaca kamera, dan dipakai orang yang benar.
+5. Sebagai petugas K3, waktu helm baru masuk site saya bisa mastiin helm N beneran getar dan marker N kebaca kamera.
 
 ## 4. Scope
 
 | Prioritas | Fitur |
 |---|---|
-| **P0 — wajib demo** | 1 kamera · deteksi orang + bahaya (1 model) + tracking · decode ArUco + asosiasi ke track · zona gambar (poligon manual) · area cone · radius alat berat & kendaraan · cek foot-point + hysteresis · alert heartbeat MQTT ke helm · event ke dashboard · eskalasi `unidentified_in_zone` + `no_helmet_in_zone` · konfirmasi marker buat commissioning · stream video beranotasi |
-| **P1 — kalau waktu cukup** | Fusion status helm (worn / offline) → eskalasi · jadwal aktif zona · whitelist pekerja berwenang per zona |
-| **P2 — roadmap / proposal saja** | Multi-kamera + homography ke ground plane (radius dalam meter) · IMU matching buat identitas · heatmap near-miss · inferensi di edge device per kamera · alarm area per zona |
-| **Dihapus** | Zona dinamis beban crane (hazard tag ArUco / open-vocab detector) · snapshot event (termasuk yang wajahnya di-blur) · cek rompi / masker |
+| **P0 — wajib demo** | 1 kamera · deteksi orang + bahaya (1 model) + tracking · decode ArUco + asosiasi ke track · zona gambar (poligon manual) · area cone · radius alat berat & kendaraan · abaikan operator di kabin · cek foot-point + hysteresis · alert heartbeat MQTT ke helm · event ke dashboard · eskalasi `unidentified_in_zone` + `no_helmet_in_zone` · konfirmasi marker buat commissioning · stream video beranotasi |
+| **P1 — kalau waktu cukup** | Fusion status helm (worn / offline) → eskalasi · jadwal aktif zona |
+| **P2 — roadmap / proposal saja** | Multi-kamera + homography ke ground plane (radius dalam meter) · zona kendaraan melebar ke arah gerak · IMU matching buat identitas · heatmap near-miss · inferensi di edge device per kamera · alarm area per zona |
+| **Dihapus** | Zona dinamis beban crane (hazard tag ArUco / open-vocab detector) · snapshot event (termasuk yang wajahnya di-blur) · cek rompi / masker · whitelist `authorized_ids` (Audit 02 M1) |
 
 ## 5. Arsitektur pipeline
 
@@ -132,7 +133,10 @@ Semua pengecekan pakai **foot point** (titik tengah bawah bbox orang). Kalau bbo
 |---|---|---|
 | `static` | Digambar petugas K3 di dashboard (`site/config/zones`) | Poligon di lantai: tepi lantai terbuka, bawah perancah, galian |
 | `cone` | Otomatis dari deteksi `Safety Cone` | Cone yang berdekatan dikelompokin (**usulan:** DBSCAN, jarak antar-cone ≤ `cone_link_px`), ambil titik bawah tiap cone, zona = convex hull + margin. Minimal `min_cones` (default 3). Posisi cone dihaluskan (median 1 detik) biar zona gak kedip |
-| `machinery` / `vehicle` | Otomatis dari deteksi alat berat / kendaraan yang di-track | Elips di lantai, pusat di tengah tepi bawah bbox, setengah lebar = `radius_scale` × lebar bbox. Ikut gerak |
+| `machinery` / `vehicle` | Otomatis dari deteksi alat berat / kendaraan yang di-track | Elips di lantai, pusat di tengah tepi bawah bbox, setengah lebar = `radius_scale` × **max(lebar, tinggi) bbox**. Ukuran dihaluskan **median ±2 detik per track** biar zona gak "napas" waktu lengan excavator dijulurin / swing (Audit 02 M2). Posisi ikut gerak |
+
+- **Operator di kabin:** track orang yang ≥ ±70% bbox-nya di dalam bbox `machinery` / `vehicle` diabaikan: gak dicek zona, gak dicek `no_helmet` (Audit 02 M1). Threshold dari video replay.
+- **Keterbatasan 2D:** orang jauh di belakang mesin bisa kebaca masuk elips karena perspektif kamera miring (skenario uji). Zona kendaraan gak tahu arah gerak / mundur (roadmap: zona melebar ke arah velocity track).
 
 - Zona `cone`, `machinery`, `vehicle` dibangun ulang tiap frame dan di-publish ke dashboard lewat `site/cv/zones_auto` (5 Hz, gak disimpan).
 - **Hysteresis** biar nggak kedip-kedip di pinggir zona (berlaku ke semua tipe):
@@ -140,14 +144,14 @@ Semua pengecekan pakai **foot point** (titik tengah bawah bbox orang). Kalau bbo
   - Keluar: foot point di luar zona yang **diperlebar ±margin px** selama **N_out = 8 frame** (≈0,5 detik).
   - Zona `machinery` / `vehicle` yang track-nya hilang dipertahankan 1 detik sebelum dihapus.
   - Semua angka configurable, di-tuning di lokasi demo.
-- **Atribut zona statis:** `id`, `name`, `polygon`, `active`, `schedule` (P1), `authorized_ids` (P1).
+- **Atribut zona statis:** `id`, `name`, `polygon`, `active`, `schedule` (P1).
 - **Gak ngeklaim jarak dalam meter.** Radius pakai skala bbox di gambar. Meter butuh homography (P2).
 
 ### 5.7 Alert manager
 **Model alert (locked):**
 - Pekerja masuk zona → buat `aid` baru, langsung publish `helm/{id}/alert`, lalu **heartbeat tiap 200 ms** selama masih di zona.
 - MQTT **QoS 0**, helm connect dengan **clean session** (Audit C6). Heartbeat yang hilang gak masalah karena yang berikutnya datang 200 ms lagi, dan gak ada heartbeat basi yang numpuk pas helm reconnect.
-- Helm getar selama heartbeat datang. Helm stop sendiri kalau > 1 detik nggak ada pesan, jadi nggak bakal getar terus kalau pesan "stop" hilang.
+- Pola getar diurus helm: heartbeat pertama → getar 3 detik, selama heartbeat masih datang → getar 1 detik tiap 10 detik (Audit 02 M1). Helm anggap udah keluar kalau > 3 detik nggak ada pesan (Audit 02 N8), jadi nggak bakal getar terus kalau pesan "stop" hilang.
 - Keluar zona → stop heartbeat.
 - Pekerja di 2 zona sekaligus tetap 1 alert (polanya cuma satu), payload berisi daftar zona.
 - ACK dari tombol helm **cuma dicatat** buat metrik time-to-ACK, nggak matiin getar selama masih di zona.
@@ -173,7 +177,7 @@ Semua pengecekan pakai **foot point** (titik tengah bawah bbox orang). Kalau bbo
 
 `cv_down` **gak dikirim CV** (CV yang mati gak bisa lapor). Backend yang nurunin dari `site/cv/health` stale > 3 detik, lihat [[Web Stack]].
 
-**Alert fatigue:** pekerja yang memang tugasnya di zona atau dekat alat berat (operator, rigger, signalman) bakal digetarin terus. Usulan P1: `authorized_ids` per zona statis. Yang ada di whitelist nggak digetarin, tapi tetap dicatat.
+**Alert fatigue:** pekerja yang memang tugasnya di zona atau dekat alat berat (operator, rigger, signalman) bakal sering masuk zona. Jawabannya (Audit 02 M1): pola getar masuk + ulang tiap 10 detik (bukan terus-terusan), operator di kabin diabaikan, jadwal zona (P1). Whitelist dihapus. Metrik pilot: alert per pekerja per jam.
 
 ### 5.8 Interface (kontrak buat helm & dashboard)
 
@@ -183,7 +187,7 @@ Dashboard: backend Express subscribe MQTT, browser gak pernah ngomong langsung k
 
 | Topic | Arah | QoS | Payload |
 |---|---|---|---|
-| `helm/{id}/alert` | CV → helm | **0** | `{"aid":"a1b2","zones":["Z1"],"ts":1767225600123,"ttl_ms":1000}` |
+| `helm/{id}/alert` | CV → helm | **0** | `{"aid":"a1b2","zones":["Z1"],"ts":1767225600123,"ttl_ms":3000}` |
 | `helm/{id}/cmd` | backend → helm | 1 | `{"type":"test_buzz","cid":"c9"}` (commissioning) |
 | `site/cv/event` | CV → dashboard | 1 | `{"type":"zone_enter","helm_id":3,"track_id":17,"zone":"Z1","zone_type":"static","aid":"a1b2","ts":...,"conf":0.82}` |
 | `site/cv/tracks` | CV → dashboard | 0, 5 Hz | `[{"track_id":17,"helm_id":3,"id_state":"identified","no_helmet":false,"bbox":[x1,y1,x2,y2],"foot":[x,y],"zones":["Z1"]}]` |
@@ -208,8 +212,7 @@ Format satu zona statis (isi `site/config/zones` = array dari ini):
   "name": "Tepi lantai 3 sisi timur",
   "type": "static",
   "active": true,
-  "polygon": [[412, 530], [780, 515], [820, 700], [380, 715]],
-  "authorized_ids": []
+  "polygon": [[412, 530], [780, 515], [820, 700], [380, 715]]
 }
 ```
 
@@ -218,8 +221,8 @@ Format `site/config/rules`:
 ```json
 {
   "cone": { "enabled": true, "min_cones": 3, "cone_link_px": 250, "margin_px": 30 },
-  "machinery": { "enabled": true, "radius_scale": 1.0 },
-  "vehicle": { "enabled": true, "radius_scale": 1.0 },
+  "machinery": { "enabled": true, "radius_scale": 1.0, "smooth_s": 2, "cabin_overlap": 0.7 },
+  "vehicle": { "enabled": true, "radius_scale": 1.0, "smooth_s": 2, "cabin_overlap": 0.7 },
   "no_helmet_escalation": true,
   "min_conf": 0.4
 }
@@ -235,7 +238,7 @@ Format `site/config/rules`:
 | Konektivitas | Full offline di LAN, nggak butuh internet |
 | Fail-safe | CV / kamera mati → dashboard merah lewat `site/cv/health`. Diamnya helm ≠ aman |
 | Privasi | Tanpa face recognition. Frame cuma diproses di RAM. **Gak ada rekaman, gak ada snapshot kejadian.** Yang disimpan cuma log event |
-| Lisensi | Model yihong1120 + Ultralytics = AGPL-3.0. Aman buat hackathon (repo open source). Buat produk komersial perlu lisensi enterprise, atau latih ulang detector Apache-2.0 (mis. YOLOX, RT-DETR). Masuk Cost Structure. Lisensi dataset Roboflow dicek |
+| Lisensi | Model yihong1120 + Ultralytics = AGPL-3.0. Aman buat hackathon (repo open source). Buat produk komersial perlu lisensi enterprise, atau latih ulang detector Apache-2.0 (mis. YOLOX, RT-DETR). Masuk Cost Structure. Dataset Roboflow: CC BY 4.0 (dicek 2 Des), atribusi |
 
 ## 7. Cek kelayakan: ukuran marker vs jarak kamera
 
@@ -257,7 +260,10 @@ Estimasi lebar marker dalam pixel (kamera 1080p, HFOV 70°, marker menghadap kam
 **Keputusan (1 Des):**
 - **Marker atas: kotak hitam ≥ 10 cm** (cek muat di puncak helm). Marker samping boleh lebih kecil.
 - **Demo: kamera di ketinggian ±3 m**, 1080p, pakai crop + upscale kepala.
-- **Buat proposal:** jujur bilang marker punya batas jarak. Di site beneran (CCTV 6–10 m) solusinya kamera tele per zona / resolusi lebih tinggi, atau identitas digabung IMU matching (roadmap).
+- **Buat proposal:** jujur bilang marker punya batas jarak. Makanya produk pakai **kamera zona 3–4 m** ngadep area bahaya (Audit 02 C1). CCTV yang ada (6–10 m) cuma buat cakupan luas / eskalasi tanpa identitas. Roadmap: IMU matching.
+- **Kubah helm:** marker datar 10 cm di puncak yang melengkung (kadang ada rusuk) bisa kerut / gak planar. Ukuran + bentuk final dari tes di helm asli (Audit 02 C2). Opsi: pelat datar kecil di atas helm, 4 kelopak, atau 8 cm di 2 sisi + atas.
+
+**Latency kamera IP:** tabel §8 ngitung webcam USB. RTSP dari IP cam / NVR nambah 0,3–2 detik (buffer encoder + jitter). Kalau pakai IP cam: sub-stream + low-latency mode, diukur dulu.
 
 ## 8. Latency budget (sisi CV)
 
@@ -300,15 +306,15 @@ Masih muat di budget Hardware Design (CV 100–250 ms, sisanya buat WiFi + motor
 8. Orang tanpa helm masuk zona → `no_helmet_in_zone`.
 9. Helm dijinjing di tangan masuk zona (harusnya *unidentified* + eskalasi).
 10. Cone dipasang membentuk area, lalu dipindah → zona ikut berubah.
-11. Orang mendekat ke alat berat / kendaraan (prop) yang diam, lalu yang bergerak.
-12. Commissioning: helm N, marker N kebaca; helm N, stiker ketuker → `commission_marker_fail`.
+11. **Video replay** (rekaman proyek asli, dengan izin): orang mendekat ke alat berat / kendaraan yang diam lalu bergerak · orang jauh di belakang alat berat (perspektif) · operator di kabin (harus diabaikan).
+12. Commissioning: helm N, marker N kebaca; helm N tapi marker lain di depan kamera → `commission_marker_fail`.
 
 Video rekaman dipakai juga sebagai "kamera palsu" (replay) biar tes bisa diulang. Tiap frame log timestamp per tahap buat ngukur latency.
 
 ## 10. Rencana data (bahan bagian proposal)
 
 - **Tanpa training:** pakai model pretrained Construction-Hazard-Detection (yihong1120). ArUco itu algoritma deterministik, nggak butuh data.
-- **Lisensi:** model AGPL-3.0. Dataset dari Roboflow (Construction Hazard Detection), **lisensinya dicek dulu** (aturan lomba: aset open source / public domain).
+- **Lisensi:** model AGPL-3.0. Dataset Roboflow Universe "Construction-Hazard-Detection" (6,7rb gambar) **CC BY 4.0** (dicek 2 Des), lolos aturan lomba, atribusi di daftar pustaka.
 - **Data evaluasi:** video rekaman sendiri di kampus / mock site, dengan persetujuan peserta. Dihapus setelah evaluasi, nggak dipublikasikan.
 - **Data produksi:** cuma log event (`helm_id`, zona, tipe zona, waktu, durasi, time-to-ACK). Gak ada video, gak ada gambar. Dipakai buat statistik near-miss dan bahan toolbox meeting K3.
 
@@ -329,10 +335,10 @@ Produk fungsional cuma boleh dibangun selama sesi. Kode sebelum final = eksplora
 |---|---|
 | Marker nggak kebaca (jarak, sudut, blur) | Marker atas ≥ 10 cm, kamera ±3 m, crop + upscale kepala, identitas sticky dari tracking. Roadmap: IMU matching |
 | ID ketuker waktu papasan | ByteTrack + konfirmasi ulang marker + aturan sticky/konflik. Koreografi demo dilatih |
-| Alert palsu → pekerja cuek (alert fatigue) | Hysteresis, whitelist pekerja berwenang, jadwal zona |
+| Alert palsu → pekerja cuek (alert fatigue) | Getar masuk + ulang tiap 10 detik, operator di kabin diabaikan, hysteresis, jadwal zona |
 | Foot point salah karena kaki ketutup | Tandai low-confidence. P2: estimasi dari posisi kepala + tinggi rata-rata |
 | Poligon 2D ≠ "di dalam area" yang sebenarnya | Zona digambar di lantai, kamera dipasang cukup tinggi / agak top-down. P2: homography ground plane |
-| **Prop alat berat/kendaraan gak kedeteksi** (model dilatih foto proyek asli) | Uji model ke mainan RC / miniatur di Desember (eksplorasi). Fallback: video replay buat aturan alat berat/kendaraan, demo live fokus ke cone + zona gambar |
+| Alat berat/kendaraan di demo (model dilatih foto proyek asli) | **Video replay** (keputusan 2 Des, Audit 02 M8). Live: zona gambar + cone + tanpa helm + commissioning |
 | Cone gak kedeteksi / zona cone kedip | `min_cones`, penghalusan posisi 1 detik, cone warna oranye standar |
 | Laptop kelambatan | Model `n`, `imgsz` 480, ONNX/OpenVINO |
 | Cahaya venue ITB beda | Tuning di lokasi jam 18–24 |
@@ -353,7 +359,8 @@ Produk fungsional cuma boleh dibangun selama sesi. Kode sebelum final = eksplora
 **Masih terbuka:**
 - [ ] Laptop demo ada GPU atau CPU only? (nentuin varian `n` vs `s`)
 - [ ] Kelas `Person` dari model yihong1120 cukup bagus, atau perlu YOLO COCO buat orang?
-- [ ] Prop alat berat / kendaraan buat demo live (lihat §12)
-- [ ] Lisensi dataset Roboflow
-- [ ] Perlu whitelist pekerja berwenang per zona? (P1)
+- [x] Alat berat / kendaraan → video replay (2 Des)
+- [x] Lisensi dataset Roboflow → CC BY 4.0 (2 Des)
+- [x] Whitelist pekerja berwenang → dihapus (2 Des)
+- [ ] Helm bermarker kebaca `NO-Hardhat`? (Audit 02 M4, tes Desember)
 - [ ] Produk komersial: lisensi enterprise atau latih ulang detector Apache-2.0?

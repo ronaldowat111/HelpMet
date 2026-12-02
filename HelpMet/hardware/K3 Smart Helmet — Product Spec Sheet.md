@@ -78,11 +78,11 @@ Pod + pack berukuran **61 × 33,8 × 21 mm** dan nonjol sekitar **22,5 mm** dari
 **Pemasangan:**
 
 - **Pod ada di belakang luar helm, ±18° di atas rim.** Pod dipasang cukup rendah supaya marker belakang dan marker atas tetap muat
-- **Cangkang helm tidak dibor.** Saddle ditempel pakai tape VHB
+- **Cangkang helm tidak dibor.** Saddle ditempel pakai tape VHB. Helmnya milik HelpMet (helm lengkap disewain), jadi pod + marker dipasang di pabrik
 - **Kabel 6 jalur dari pod ke forehead clip**: 2 buat motor, 4 buat I2C + power VCNL4040. Kabelnya lewat bawah brim lalu ngikutin strap suspensi
 - **Pack dicabut ke samping kiri**, karena kalau dicabut ke bawah, pack nabrak brim. Jalur tariknya sudah dicek di CAD, tidak kena cangkang
 
-**Marker ArUco:** dictionary `DICT_4X4_50`, ID = nomor helm (0–29), stiker vinyl matte. **Marker atas: kotak hitam ≥ 10 cm** (tanpa border putih; cek muat di puncak helm). Marker 8 cm yang lama (kotak hitam ±6 cm) cuma andal sampai ±3 m (hitungan di [[AI Design]] §7). Posisinya di atas (utama buat CCTV dari tinggi), kiri, kanan, depan, dan belakang di atas pod.
+**Marker ArUco:** dictionary `DICT_4X4_50`, ID = nomor helm (0–29), stiker vinyl matte. **Marker atas: kotak hitam ≥ 10 cm** (tanpa border putih). Puncak helm melengkung, jadi ukuran/bentuk final dari tes di helm asli (opsi: pelat datar kecil di atas helm). Skala > 30 helm: `DICT_4X4_250`, ukuran fisik sama. Marker 8 cm yang lama (kotak hitam ±6 cm) cuma andal sampai ±3 m (hitungan di [[AI Design]] §7). Posisinya di atas (utama buat CCTV dari tinggi), kiri, kanan, depan, dan belakang di atas pod.
 
 **Print:** PETG 0,2 mm, 4 perimeter, infill 30% gyroid. TPU 95A buat clip dan gasket. Pod base dicetak dengan bukaan menghadap ke atas.
 
@@ -93,10 +93,10 @@ Pod + pack berukuran **61 × 33,8 × 21 mm** dan nonjol sekitar **22,5 mm** dari
 | Komponen | Spesifikasi |
 | --- | --- |
 | Deteksi orang + bahaya | Satu model pretrained [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120, AGPL-3.0): `Person`, `Hardhat`, `NO-Hardhat`, `machinery`, `vehicle`, `Safety Cone`. Tidak dilatih dari awal |
-| Zona bahaya | (1) Poligon yang digambar petugas K3, bisa diaktif/nonaktifkan (tepi lantai terbuka, bawah perancah, galian). (2) Area dari kumpulan safety cone. (3) Radius di sekitar alat berat. (4) Radius di sekitar kendaraan |
+| Zona bahaya | (1) Poligon yang digambar petugas K3, bisa diaktif/nonaktifkan (tepi lantai terbuka, bawah perancah, galian). (2) Area dari kumpulan safety cone. (3) Radius di sekitar alat berat. (4) Radius di sekitar kendaraan. Operator di kabin diabaikan |
 | Cek masuk zona | Foot point pekerja di dalam zona + hysteresis |
 | Identifikasi | Decode ArUco (OpenCV, `DICT_4X4_50`) + tracking antar-frame supaya ID tetap nempel waktu marker sempat ketutup |
-| Aturan alert | Helm getar selama pekerja masih di zona, berhenti setelah keluar. Satu pola getar untuk semua alert |
+| Aturan alert | Getar 3 detik saat masuk zona, lalu 1 detik tiap 10 detik selama masih di zona, berhenti setelah keluar. Satu pola getar untuk semua alert |
 | Fallback | Marker tidak kebaca: pakai ID terakhir dari tracking. Kalau tidak ada juga, eskalasi ke petugas K3 (alarm area = roadmap) |
 | Tanpa helm | `NO-Hardhat` di zona: eskalasi ke petugas K3 (buat menolong, bukan menegur) |
 | Privasi | Gak ada rekaman, gak ada snapshot kejadian. Cuma log event |
@@ -105,7 +105,7 @@ Kontrak MQTT/HTTP lengkap ada di [[AI Design]] §5.8.
 
 **Firmware helm (ESP32-C3)**
 
-- State utama IDLE: kirim telemetry tiap 5 detik. State lain: ALERT (getar selama heartbeat `helm/{id}/alert` datang tiap 200 ms, stop sendiri kalau > 1 detik gak ada; ACK dari tombol cuma dicatat), COMMISSION (`test_buzz` → getar sekali → tunggu tombol → `ack` dengan `cid`), FALL CHECK, SOS PENDING (10 detik buat batal pakai tekan 1×), SOS SENT, OFFLINE (simpan event di buffer, reconnect)
+- State utama IDLE: kirim telemetry tiap 5 detik. State lain: ALERT (heartbeat `helm/{id}/alert` tiap 200 ms: getar 3 detik di heartbeat pertama, lalu 1 detik tiap 10 detik; reset kalau > 3 detik gak ada heartbeat; ACK dari tombol cuma dicatat), COMMISSION (`test_buzz` → getar sekali → tunggu tombol → `ack` dengan `cid`; juga self-test harian pas boot pertama hari itu), FALL CHECK, SOS PENDING (10 detik buat batal pakai tekan 1×), SOS SENT, OFFLINE (simpan event di buffer, reconnect)
 - Fall detection 3 tahap: free-fall, lalu impact, lalu diam. Threshold impact dan durasi diam divalidasi di breadboard (lihat Audit M4: hitung di firmware dari FIFO, ≥ 1 kHz)
 - Wear detection: tidak ada kepala > 10 detik = `helmet_off`. Proximity membaca ada kepala tapi IMU diam total > 5 menit juga dianggap `helmet_off` (helm kemungkinan ditaruh)
 - WiFi modem-sleep (DTIM 1) wajib supaya baterai tahan 1 shift
@@ -114,7 +114,7 @@ Kontrak MQTT/HTTP lengkap ada di [[AI Design]] §5.8.
 
 | Topic | Arah | QoS | Isi |
 | --- | --- | --- | --- |
-| `helm/{id}/alert` | CV → helm | **0** | Heartbeat tiap 200 ms selama di zona: `aid`, zona, timestamp, `ttl_ms` |
+| `helm/{id}/alert` | CV → helm | **0** | Heartbeat tiap 200 ms selama di zona: `aid`, zona, timestamp, `ttl_ms` (3000) |
 | `helm/{id}/cmd` | Backend → helm | 1 | `test_buzz` + `cid` (commissioning) |
 | `helm/{id}/event` | Helm → server | 1 | `impact` (peak g), `fall`, `ok`, `ack` (dengan `aid` atau `cid`), `sos`, `helmet_on`, `helmet_off`, `battery_low`, `boot`. Daftar lengkap + eskalasi di [[PRD Produk]] §9 |
 | `helm/{id}/telemetry` | Helm → server | 0 | Tegangan baterai, RSSI, tiap 5 detik |
@@ -124,13 +124,13 @@ Alert pakai QoS 0 supaya heartbeat yang telat gak numpuk dan bikin helm getar pa
 
 **Dashboard petugas K3** (backend Express subscriber, frontend React via Socket.IO, detail di [[Web Stack]]):
 
-- Live view CCTV + semua zona (gambar, cone, alat berat, kendaraan), siapa saja yang sedang ada di zona
-- Feed alert + eskalasi: nomor helm, zona, jam, time-to-ACK
-- Status tiap helm: online/offline, baterai, dipakai/tidak, nomor pack, status commissioning
-- **Commissioning awal shift:** pilih helm N → helm N getar → kamera baca marker N → pekerja tekan tombol
+- Live view kamera zona + semua zona (gambar, cone, alat berat, kendaraan), nomor helm yang sedang ada di zona
+- Feed alert + eskalasi: nomor helm, zona, jam, time-to-ACK. Nama cuma muncul di banner eskalasi kalau helm dipairing
+- Status tiap helm: online/offline, baterai, dipakai/tidak, nomor pack, self-test hari ini, status commissioning
+- **Commissioning pas helm masuk site:** pilih helm N → helm N getar → kamera baca marker N → pekerja tekan tombol. Harian cukup self-test di helm
 - Pengaturan aturan bahaya (cone, radius alat berat/kendaraan, eskalasi tanpa helm)
-- Log event (bukan rekaman video, bukan gambar) buat laporan K3 dan toolbox meeting
-- Pairing nomor helm ke pekerja di awal shift
+- Log event (bukan rekaman video, bukan gambar, cuma nomor helm) buat laporan K3 dan toolbox meeting
+- Pairing nomor helm ke pekerja (opsional), dihapus di akhir shift
 
 Helm tidak merekam audio, video, atau lokasi presisi.
 
@@ -149,12 +149,12 @@ Semua angka di bawah masih estimasi dari datasheet atau target desain, dan harus
 | Wear detection | 0 salah status setelah debounce | 5 orang beda rambut/warna kulit pakai-lepas 10×, helm ditaruh di meja dan mepet tembok |
 | Getaran terasa | 5/5 orang sadar dalam < 2 detik | Tes sambil ada noise dan aktivitas |
 | ArUco terbaca | Kamera ±3 m, marker atas kotak hitam ≥ 10 cm, 1080p | Dengan resolusi CCTV/webcam yang dipakai saat demo |
-| Commissioning | Helm getar + marker kebaca + tombol ditekan dalam ≤ 30 detik per helm | Stopwatch, 5 helm |
+| Commissioning | Helm getar + marker kebaca + tombol ditekan dalam ≤ 30 detik per helm (sekali pas masuk site). Self-test harian ≤ 5 detik | Stopwatch, 5 helm |
 | Berat tambahan di helm | ≤ 120 g (estimasi CAD ±55–65 g) | Timbangan |
 
 ## BOM & biaya
 
-Perkiraan biaya **±Rp240 ribu per helm**, belum termasuk helmnya. Harga approximate dari marketplace lokal. Supercap dihapus. **1 Des:** LED + slide switch dihapus, LM66100 balik ke BOM (Audit C5). Angka ini yang dipakai di proposal.
+Perkiraan biaya elektronik **±Rp240 ribu per helm**, belum termasuk helm SNI (±Rp100 ribu, masuk aset sewa karena yang disewain helm lengkap). Harga approximate dari marketplace lokal. Supercap dihapus. **1 Des:** LED + slide switch dihapus, LM66100 balik ke BOM (Audit C5). Angka ini yang dipakai di proposal.
 
 | Part | Fungsi | Est. harga (Rp) |
 | --- | --- | --- |
@@ -177,21 +177,21 @@ Perkiraan biaya **±Rp240 ribu per helm**, belum termasuk helmnya. Harga approxi
 
 - Pack cadangan: ±Rp60 ribu per pack
 - Dock charger 4-bay (4× TP4056 + housing): ±Rp80 ribu per pos
-- Broker MQTT + CV server: laptop/mini PC lokal
-- CCTV: pakai yang sudah ada di site (demo pakai webcam)
+- Broker MQTT + CV server: laptop/mini PC lokal (±Rp3–6 jt)
+- **Kamera zona:** ±Rp300–600rb per zona, dipasang 3–4 m ngadep area bahaya (demo pakai webcam). CCTV yang ada opsional, cuma eskalasi tanpa identitas
 - 1 access point WiFi (demo). Untuk site besar: WiFi mesh / ESP-NOW relay
 
 ## Scope MVP demo vs roadmap
 
-MVP difokuskan supaya 3 fitur inti dan alur CCTV → helm yang tepat jalan mulus di depan juri. Demo pakai **1 helm elektronik + 1 helm biasa bermarker**: dua orang jalan, tapi cuma helm yang masuk zona yang getar (CV tetap kelihatan milih orang yang benar). Adegan live: zona gambar, area cone, alat berat/kendaraan (prop, lihat [[AI Design]] §12), orang tanpa helm → eskalasi, commissioning.
+MVP difokuskan supaya 3 fitur inti dan alur CCTV → helm yang tepat jalan mulus di depan juri. Demo pakai **1 helm elektronik + 1 helm biasa bermarker**: dua orang jalan, tapi cuma helm yang masuk zona yang getar (CV tetap kelihatan milih orang yang benar). Adegan live: zona gambar, area cone, orang tanpa helm → eskalasi, commissioning. Alat berat/kendaraan: video replay (rekaman proyek asli, dengan izin).
 
 | Area | MVP demo (Hacking Day) | Roadmap produksi |
 | --- | --- | --- |
 | Baterai | Pack slide-in CAD v5 kalau print + pogo beres; fallback pack dicolok pakai konektor JST | Pack slide-in dengan rail + pogo pin + snap latch (CAD v5); dock 4-bay |
 | Enclosure | Pod v5 + forehead clip, ditempel VHB | Gasket + sealing setara IP54, PETG → ASA atau injection molding |
 | Elektronik | Modul + perfboard | PCB custom (target pod ±45 × 30 × 16 mm) |
-| Marker | Atas (hitam ≥ 10 cm) + kiri + kanan | 5 sisi, ukuran disesuaikan jarak CCTV, atau digabung dengan IMU matching |
-| CV | Model yihong1120 + ArUco + zona gambar/cone/alat berat/kendaraan, 1 webcam | Multi-CCTV, kalibrasi per kamera, radius dalam meter (homography), alarm area per zona |
+| Marker | Atas (hitam ≥ 10 cm) + kiri + kanan | 5 sisi, dipasang di pabrik, ukuran dari tes di helm asli, atau digabung dengan IMU matching |
+| CV | Model yihong1120 + ArUco + zona gambar/cone/alat berat/kendaraan, 1 webcam | Multi-kamera zona, kalibrasi per kamera, radius dalam meter (homography), alarm area per zona |
 | Konektivitas | 1 access point + Mosquitto di laptop | WiFi mesh / ESP-NOW relay, atau private LTE buat site besar (LoRaWAN Class A tidak cocok karena downlink-nya telat) |
 | Dashboard | Live view, feed alert + eskalasi, status helm, time-to-ACK, commissioning, aturan bahaya | Heatmap near-miss, laporan K3 mingguan, pairing helm otomatis |
 

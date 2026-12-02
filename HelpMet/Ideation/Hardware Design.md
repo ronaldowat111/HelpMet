@@ -10,8 +10,9 @@
 - **Tombol (1 Des):** tekan 1× = "saya OK" / ACK · tahan 3 detik = SOS. **Gak ada power off di tombol**, mati = cabut pack. Gak ada slide switch.
 - **Output cuma getar:** gak ada LED status.
 - **Motor getar + VCNL4040 di forehead clip (dahi)**, bukan tengkuk.
-- **Model alert:** heartbeat 200 ms + `aid` di `helm/{id}/alert`, **QoS 0 + clean session**. Stop sendiri kalau > 1 detik gak ada pesan. ACK cuma dicatat.
-- **Commissioning awal shift:** helm subscribe `helm/{id}/cmd`, `test_buzz` → getar sekali, tombol ditekan → `ack` dengan `cid`.
+- **Model alert:** heartbeat 200 ms + `aid` di `helm/{id}/alert`, **QoS 0 + clean session**. Helm yang jalanin pola getar: **3 detik pas heartbeat pertama, lalu 1 detik tiap 10 detik** selama heartbeat masih datang. Anggap udah keluar zona kalau **> 3 detik** gak ada pesan (Audit 02 M1, N8). ACK cuma dicatat.
+- **Commissioning pas helm masuk site / habis servis:** helm subscribe `helm/{id}/cmd`, `test_buzz` → getar sekali, tombol ditekan → `ack` dengan `cid`. **Harian: self-test** pas boot pertama hari itu (getar sekali → tombol), tanpa kamera (Audit 02 M5).
+- **Yang disewain = helm lengkap milik HelpMet** (helm SNI + pod + marker, dirakit di pabrik). Pod ditempel ke helm milik sendiri, bukan helm customer (Audit 02 C3).
 - **Demo:** 1 helm elektronik + 1 helm biasa bermarker.
 
 ## Requirements (sesi 30 Nov 2026)
@@ -31,7 +32,7 @@
 - **Hot-swap:** reboot pas ganti pack boleh, asal fast boot (reconnect cepat, state di-restore).
 - **Charging:** gak di helm. Pack di-charge di dock 4-bay di pos K3 (lihat Spec Sheet).
 - **Posisi pod:** belakang shell helm.
-- **Getar:** nyala terus selama pekerja masih di zona bahaya.
+- **Getar:** ~~nyala terus selama pekerja masih di zona bahaya~~ → 3 detik pas masuk, 1 detik tiap 10 detik selama masih di zona (2 Des, Audit 02 M1: pekerja yang kerjanya di zona gak digetarin seharian).
 - **Indikator:** gak ada LED, output cuma getar.
 - **ArUco:** atas (kotak hitam ≥ 10 cm) + samping (ID sama).
 - **Parts:** udah punya ESP32, IMU, motor getar, LiPo + charger; sisanya beli.
@@ -52,7 +53,7 @@ Estimasi demo ±Rp120–140rb (harga perkiraan).
 
 ### Komunikasi (MQTT)
 Broker Mosquitto jalan di laptop yang sama dengan CV. Kontrak lengkap di [[AI Design]] §5.8, client ID `helm-{id}`.
-- `helm/{id}/alert` (CV → helm, **QoS 0**, clean session): heartbeat tiap ~200 ms selama pekerja masih di zona. Helm stop getar sendiri kalau > 1 detik gak ada pesan, jadi gak bakal getar terus kalau pesan "stop" hilang. QoS 0 supaya gak ada heartbeat basi yang numpuk pas reconnect (Audit C6).
+- `helm/{id}/alert` (CV → helm, **QoS 0**, clean session): heartbeat tiap ~200 ms selama pekerja masih di zona. Helm reset pola getar kalau > 3 detik gak ada pesan, jadi gak bakal getar terus kalau pesan "stop" hilang, dan beberapa heartbeat hilang di WiFi ramai gak bikin helm ngira udah aman. QoS 0 supaya gak ada heartbeat basi yang numpuk pas reconnect (Audit C6).
 - `helm/{id}/cmd` (backend → helm, QoS 1): `test_buzz` + `cid` buat commissioning.
 - `helm/{id}/event` (helm → server, QoS 1): `impact` (peak g, benda kena helm), `fall` (pekerja jatuh), `ok` (batal countdown), `ack` (dengan `aid` atau `cid`), `sos`, `helmet_on` / `helmet_off`, `battery_low`, `boot`. Daftar lengkap + mana yang dieskalasi di [[PRD Produk]] §9.
 - `helm/{id}/telemetry` (QoS 0, tiap 5 detik): baterai, RSSI.
@@ -83,7 +84,8 @@ Trade-off power-save:
 
 ### Catatan fisik
 - **Motor jangan di pod.** Getaran dari shell teredam suspensi, apalagi di proyek yang bising/banyak getaran mesin. Taruh di **forehead clip (sweatband dahi)**, kabel dari pod. IR sensor juga di clip itu (dahi lebih stabil buat IR, gak kehalang rambut). Keputusan 1 Des, ngikutin CAD v5.
-- **Jangan bolongin shell.** Helm SNI gak boleh dibor. Kabel lewat bawah bibir helm, pod ditempel VHB / strap clip. Bisa jadi poin di proposal.
+- **Jangan bolongin shell.** Helm SNI gak boleh dibor. Kabel lewat bawah bibir helm, pod ditempel VHB / strap clip. Bisa jadi poin di proposal. Karena helmnya milik HelpMet, tempel permanen di pabrik gak masalah.
+- **Marker di kubah:** puncak helm melengkung (kadang ada rusuk), stiker 10 cm bisa kerut. Ukuran/bentuk final dari tes di helm asli. Opsi: pelat datar kecil di atas helm (Audit 02 C2).
 - **Rules:** pod yang disolder sebelum final = prototype buat proposal, gak boleh dibawa ke final sebagai barang jadi.
 
 ## Keputusan

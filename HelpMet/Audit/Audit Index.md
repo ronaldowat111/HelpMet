@@ -7,7 +7,7 @@ Kumpulan audit arsitektur HelpMet (hardware → firmware → AI → web). Tiap a
 | # | Tanggal | Scope | Temuan | Status |
 |---|---|---|---|---|
 | 01 | 1 Des 2026 | Arsitektur sistem end-to-end (dari dokumen desain, belum ada kode) | 6 🔴 · 7 🟠 · 7 🟡 | Open |
-| 02 | 2 Des 2026 | Produk, bisnis & konsistensi antar dokumen (sudut pandang SWE + AI engineer + pemilik usaha konstruksi) | 6 🔴 · 11 🟠 · 11 🟡 | Open |
+| 02 | 2 Des 2026 | Produk, bisnis & konsistensi antar dokumen (sudut pandang SWE + AI engineer + pemilik usaha konstruksi) | 6 🔴 · 11 🟠 · 11 🟡 | Sebagian besar beres 2 Des. Open: C2, M4 (tes Desember), N6, N10, N11 + Draft Proposal belum disamain |
 
 - [[Audit 01 - Arsitektur Sistem]]
 - [[Audit 02 - Produk, Bisnis & Konsistensi]]

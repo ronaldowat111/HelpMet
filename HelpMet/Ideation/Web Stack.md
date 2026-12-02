@@ -2,6 +2,7 @@
 
 > Status: v2 (1 Des 2026), disinkronin ke [[PRD Proposal]] v2. Keputusan di bawah udah dipilih tim; yang ditandai **Usulan** masih boleh diubah.
 > Terkait: [[AI Design]] (kontrak MQTT/HTTP CV), [[Hardware Design]], [[K3 Smart Helmet — Product Spec Sheet]]
+> **v3 (2 Des, Audit 02):** commissioning pindah ke pas helm masuk site + self-test harian · pairing nama opsional, `Pairing` dihapus di akhir shift (pseudonimisasi) · nama cuma di banner eskalasi · whitelist `authorizedIds` dihapus.
 > **v2:** tambah commissioning awal shift (P0), halaman Aturan bahaya (cone, alat berat, kendaraan, tanpa helm), zona otomatis dari CV. Gak ada gambar kejadian yang disimpan.
 
 ## Keputusan (locked dari interview)
@@ -11,7 +12,7 @@
 | User utama | Petugas K3 di **pos**, laptop/monitor | Eskalasi cukup muncul di layar + bunyi alarm |
 | Deployment MVP | **Full lokal** di laptop demo, LAN sendiri | Internet venue gak bisa diandalkan; bisa demo "internet dicabut, tetap jalan" |
 | Deployment produk | Lokal per site + **sync log ke cloud** (roadmap) | Realtime tetap lokal, laporan multi-site di cloud |
-| Fitur P0 | Live view + zona (gambar + otomatis) · Gambar/edit zona · Aturan bahaya · Feed alert + eskalasi · Status helm + pairing · **Commissioning awal shift** | Semua kepake di skenario demo |
+| Fitur P0 | Live view + zona (gambar + otomatis) · Gambar/edit zona · Aturan bahaya · Feed alert + eskalasi · Status helm + pairing (opsional) · **Commissioning** (pas helm masuk site) | Semua kepake di skenario demo |
 | Backend | **Node.js + Express + TypeScript** | Satu bahasa sama frontend, boilerplate minim buat 24 jam |
 | Frontend | **React + Vite SPA** (TypeScript) | Gak butuh SSR; build statis di-serve Express |
 | Realtime | **Lewat backend**: MQTT → Express → Socket.IO → browser | Browser gak pegang akses broker, gak bisa publish ke helm |
@@ -70,7 +71,7 @@
 - **Alert ke helm gak lewat backend.** Jalur CV → Mosquitto → helm tetap jalan walau backend/dashboard mati. Dashboard cuma observer + pengatur config.
 - **Backend satu-satunya pintu browser.** Browser gak punya kredensial broker. Cuma backend yang boleh publish `site/config/*`, `site/cv/commission`, dan `helm/{id}/cmd`.
 - **Gak ada gambar yang disimpan.** Gak ada galeri pelanggaran, gak ada snapshot kejadian. Kesannya harus *menolong*, bukan *menghakimi*.
-- **CV gak tahu nama orang.** CV cuma kenal nomor helm. Mapping helm → nama pekerja cuma ada di DB backend. Ini nyambung ke framing *melindungi, bukan mengawasi*.
+- **CV gak tahu nama orang.** CV cuma kenal nomor helm. Mapping helm → nama pekerja (opsional) cuma ada di DB backend, cuma ditampilin di banner eskalasi, dan **dihapus di akhir shift** (Audit 02 C5). Ini nyambung ke framing *melindungi, bukan mengawasi*.
 
 ## Alur data
 
@@ -81,7 +82,7 @@
 | Tracks 5 Hz | MQTT `site/cv/tracks` → Socket.IO `tracks` (cuma diteruskan) | **Tidak** |
 | Zona otomatis 5 Hz | MQTT `site/cv/zones_auto` (cone, alat berat, kendaraan) → Socket.IO `zones_auto` (cuma diteruskan) | **Tidak** |
 | Aturan bahaya | UI → REST → DB → publish retained `site/config/rules` → CV reload | Ya |
-| Commissioning | UI → REST → backend publish `helm/{id}/cmd` (`test_buzz`) + `site/cv/commission` → tunggu `ack` (dengan `cid`) dari helm + `commission_marker_ok` dari CV → Socket.IO `commission:update` | Ya (hasil per helm per shift) |
+| Commissioning | UI → REST → backend publish `helm/{id}/cmd` (`test_buzz`) + `site/cv/commission` → tunggu `ack` (dengan `cid`) dari helm + `commission_marker_ok` dari CV → Socket.IO `commission:update`. Dijalanin pas helm masuk site / habis servis. Self-test harian: helm kirim `ack` dengan `cid: "selftest"` habis boot pertama hari itu | Ya (hasil per helm + self-test hari ini) |
 | Health CV | MQTT retained `site/cv/health` → Socket.IO `health`; backend set `stale` kalau > 3 detik gak ada, lalu bikin event `cv_down` (source `system`) | State terakhir + event `cv_down` |
 | Status helm | `helm/+/status` (LWT), `helm/+/telemetry`, `helm/+/event` → update tabel `Helmet` → Socket.IO `helmet:update` | State terakhir + event penting |
 | Zona | Simpan di UI → REST → DB + `ZoneRevision` → publish retained `site/config/zones` → CV reload | Ya, dengan histori |
@@ -106,7 +107,7 @@ model Pairing     { id Int @id @default(autoincrement()); helmetId Int; workerId
                     worker Worker @relation(fields: [workerId], references: [id]) }
 
 model Zone        { id String @id; name String; type String @default("static"); active Boolean @default(true)
-                    polygon Json; authorizedIds Json @default("[]"); updatedAt DateTime @updatedAt
+                    polygon Json; updatedAt DateTime @updatedAt
                     revisions ZoneRevision[] }
 
 model ZoneRevision{ id Int @id @default(autoincrement()); zoneId String; snapshot Json; changedBy String; changedAt DateTime @default(now())
@@ -128,7 +129,8 @@ model Event       { id Int @id @default(autoincrement()); ts DateTime; type Stri
 Catatan:
 - `Json` di SQLite disimpan sebagai string oleh Prisma. Aman di MVP, native di Postgres.
 - Time-to-ACK dihitung dari `Event` (`zone_enter` dan `ack` dengan `aid` yang sama), gak perlu tabel terpisah.
-- Nama pekerja di event diambil dari `Pairing` yang aktif saat `ts`, jadi histori tetap benar walau helm ganti pemilik.
+- **Pseudonimisasi (Audit 02 C5):** `Event` gak pernah nyimpen nama. Nama cuma di-join dari `Pairing` **aktif** buat banner eskalasi yang lagi jalan. Akhir shift, semua `Pairing` dihapus (bukan cuma di-`endAt`), jadi log lama cuma nomor helm. Helm dibagi di gerbang (gak tetap per orang), jadi nomor helm gak bisa disambung balik ke orang. Gak ada endpoint / query per pekerja.
+- Pairing opsional. Helm tanpa pairing → banner eskalasi nampilin "Helm #N".
 
 ## Kontrak
 
@@ -155,11 +157,11 @@ Catatan:
 | GET | `/zones` · POST `/zones` · PUT `/zones/:id` · DELETE `/zones/:id` | CRUD zona → publish retained |
 | GET | `/zones/:id/revisions` | Histori zona |
 | GET · PUT | `/rules` | Baca / ubah aturan bahaya → publish retained |
-| GET | `/helmets` | Status semua helm + pekerja aktif + status commissioning shift ini |
+| GET | `/helmets` | Status semua helm + pekerja aktif (kalau dipairing) + status commissioning + self-test hari ini |
 | POST | `/helmets/:id/commission` | Mulai commissioning helm N (timeout 15–30 detik) |
 | GET · POST | `/workers` | Daftar / tambah pekerja |
-| POST | `/pairings` · PUT `/pairings/:id/end` | Pairing helm ↔ pekerja per shift |
-| GET | `/events?from&to&type&helmetId` | Log + filter |
+| POST | `/pairings` · PUT `/pairings/:id/end` | Pairing helm ↔ pekerja per shift (opsional). Akhir shift: hapus semua pairing |
+| GET | `/events?from&to&type&zoneId` | Log + filter (nomor helm aja, gak ada nama) |
 | POST | `/events/:id/handle` | Tandai eskalasi sudah ditangani |
 | GET | `/stream` | Proxy MJPEG CV |
 | GET | `/snapshot` | Proxy 1 frame JPEG buat editor zona |
@@ -172,11 +174,11 @@ Catatan:
 | Halaman | Isi |
 |---|---|
 | Login | 1 akun. Klik "Masuk" sekalian unlock audio (browser blokir autoplay suara sebelum ada interaksi) |
-| **Live** (utama) | Video beranotasi (zona gambar + area cone + radius alat berat/kendaraan, beda gaya garis) · panel "di zona sekarang" (nomor helm + nama) · feed event · banner eskalasi merah + bunyi · bar health (fps, latency, kamera) |
+| **Live** (utama) | Video beranotasi (zona gambar + area cone + radius alat berat/kendaraan, beda gaya garis) · panel "di zona sekarang" (**nomor helm aja**) · feed event · banner eskalasi merah + bunyi (nama muncul di sini kalau dipairing) · bar health (fps, latency, kamera) |
 | Zona | Snapshot kamera + canvas poligon · daftar zona (aktif/nonaktif) · histori perubahan |
 | Aturan | Toggle + parameter: area cone, radius alat berat, radius kendaraan, eskalasi tanpa helm |
-| Helm & Pekerja | Kartu per helm: online, baterai, dipakai/tidak, status commissioning, event terakhir · tombol **Commissioning** (tes getar → marker kebaca → pekerja tekan tombol) · pairing ke pekerja · tambah pekerja |
-| Log | Tabel event + filter tanggal/tipe/helm. Export CSV (P1) |
+| Helm & Pekerja | Kartu per helm: online, baterai, dipakai/tidak, self-test hari ini, status commissioning, event terakhir · tombol **Commissioning** (tes getar → marker kebaca → pekerja tekan tombol) · pairing ke pekerja (opsional) · tambah pekerja |
+| Log | Tabel event + filter tanggal/tipe/zona. Nomor helm aja. Export CSV (P1) |
 
 ## Non-functional
 
@@ -185,7 +187,7 @@ Catatan:
 | Latency event → muncul di UI | < 1 detik (MQTT → Socket.IO lokal biasanya < 50 ms) |
 | Offline | 100% jalan tanpa internet |
 | Fail-safe | Dashboard/backend mati **gak ngaruh** ke alert helm. CV/helm mati → dashboard merah, bukan diam |
-| Privasi | Video dan gambar gak pernah disimpan (snapshot editor zona cuma di memori). Tracks gak disimpan. Event log retensi 90 hari (configurable). Nama pekerja cuma di DB lokal |
+| Privasi | Video dan gambar gak pernah disimpan (snapshot editor zona cuma di memori). Tracks gak disimpan. Event log retensi 90 hari (configurable), cuma nomor helm. Nama pekerja (opsional) cuma di `Pairing` aktif, dihapus akhir shift |
 | Keamanan | Session httpOnly, password bcrypt, Mosquitto pakai password + ACL (helm cuma boleh publish ke `helm/{id}/event,status,telemetry` miliknya dan subscribe `helm/{id}/alert,cmd`; cuma backend yang boleh publish `helm/+/cmd`) |
 | Recovery | Backend restart → state helm dibangun ulang dari pesan retained; zona dari DB → publish ulang |
 
