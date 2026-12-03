@@ -1,6 +1,6 @@
 # K3 Smart Helmet — Product Spec Sheet
 
-Nov 29, 2026 · @tam · disinkronin ke [[PRD Proposal]] v2 (1 Des 2026)
+Nov 29, 2026 · @tam · disinkronin ke [[PRD Produk]] v3 + [[PRD Proposal]] v3 (2 Des 2026, dicek 3 Des di [[Audit 03 - Sinkronisasi PRD]])
 
 ## Ringkasan produk
 
@@ -18,7 +18,7 @@ Nov 29, 2026 · @tam · disinkronin ke [[PRD Proposal]] v2 (1 Des 2026)
 | # | Fitur | Hardware | Output |
 | --- | --- | --- | --- |
 | 1 | Getar saat masuk zona bahaya | Coin vibration motor di forehead clip (dahi) | Satu pola getar, < 1 detik setelah CV mendeteksi |
-| 2 | Deteksi benturan/jatuh | MPU6050 | Event `fall`, lalu SOS otomatis kalau tidak dibatalkan |
+| 2 | Deteksi benturan/jatuh | MPU6050 | Event `impact` (langsung eskalasi) atau `fall` (countdown 10 detik, lalu SOS otomatis kalau tidak dibatalkan) |
 | 3 | Deteksi helm dipakai atau tidak | VCNL4040 IR proximity di dahi + cek IMU | Event `helmet_on` / `helmet_off` |
 
 Fitur 3 penting untuk fitur 1: helm yang tidak dipakai tidak bisa menyampaikan getaran, jadi dashboard harus tahu pekerja mana yang sedang tidak bisa di-alert.
@@ -173,9 +173,10 @@ Perkiraan biaya elektronik **±Rp240 ribu per helm**, belum termasuk helm SNI (�
 | Part 3D print (PETG + TPU) | Pod, pack, saddle, clip | 30.000 |
 | **Total per helm** |  | **±241.000 (dibulatkan ±Rp240rb)** |
 
+**Per helm (di luar elektronik):** helm SNI ±Rp100 ribu + pack cadangan ±Rp60 ribu (1 per helm, masuk aset sewa, lihat [[PRD Proposal]] §4).
+
 **Infrastruktur per site (di luar helm):**
 
-- Pack cadangan: ±Rp60 ribu per pack
 - Dock charger 4-bay (4× TP4056 + housing): ±Rp80 ribu per pos
 - Broker MQTT + CV server: laptop/mini PC lokal (±Rp3–6 jt)
 - **Kamera zona:** ±Rp300–600rb per zona, dipasang 3–4 m ngadep area bahaya (demo pakai webcam). CCTV yang ada opsional, cuma eskalasi tanpa identitas

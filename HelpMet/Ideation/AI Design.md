@@ -1,6 +1,6 @@
 # AI Design — PRD Computer Vision (CCTV)
 
-> Status: v2 (1 Des 2026), disinkronin ke [[PRD Produk]] v2 (sumber kebenaran spec + interface contract) dan [[PRD Proposal]] v2. Yang ditandai **Usulan** belum locked.
+> Status: v3 (2 Des 2026), disinkronin ke [[PRD Produk]] v3 (sumber kebenaran spec + interface contract) dan [[PRD Proposal]] v3 (dicek 3 Des, [[Audit 03 - Sinkronisasi PRD]]). Yang ditandai **Usulan** belum locked.
 > Terkait: [[Hardware Design]], [[Web Stack]], [[K3 Smart Helmet — Product Spec Sheet]], [[Ide dan Keputusan]]
 > **v3 (2 Des, Audit 02):** kamera zona khusus 3–4 m (CCTV yang ada opsional) · alat berat/kendaraan didemoin lewat video replay · radius alat berat dari max(w,h) bbox + median · operator di kabin diabaikan · whitelist dihapus · timeout heartbeat 3 detik, pola getar diurus helm · commissioning pas helm masuk site · dataset CC BY 4.0.
 > **v2:** zona dinamis crane (hazard tag / open-vocab) dihapus. Deteksi bahaya pakai model [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120). Alert QoS 0. Commissioning P0. Snapshot event dihapus.
@@ -19,7 +19,7 @@
 
 ## 1. Ringkasan
 
-CV server lokal baca feed CCTV, deteksi orang dan bahaya (alat berat, kendaraan, safety cone), kenali nomor helm tiap orang dari ArUco, cek apakah dia ada di zona bahaya, lalu kirim alert lewat MQTT **cuma ke helm orang itu**. Kalau ada orang di zona yang nggak bisa di-alert (tanpa helm, marker nggak kebaca, helm dilepas, helm offline), sistem eskalasi ke petugas K3.
+CV server lokal baca feed kamera zona, deteksi orang dan bahaya (alat berat, kendaraan, safety cone), kenali nomor helm tiap orang dari ArUco, cek apakah dia ada di zona bahaya, lalu kirim alert lewat MQTT **cuma ke helm orang itu**. Kalau ada orang di zona yang nggak bisa di-alert (tanpa helm, marker nggak kebaca, helm dilepas, helm offline), sistem eskalasi ke petugas K3.
 
 Persepsinya (deteksi bahaya) sama kayak sistem AI CCTV K3 yang udah ada, termasuk proyek yihong1120 yang modelnya kami pakai. Bedanya: sistem itu lapor ke manajemen dan nyimpen gambar pelanggaran, HelpMet **ngasih tahu pekerjanya langsung** lewat helm dan gak nyimpen gambar.
 
@@ -27,7 +27,7 @@ Persepsinya (deteksi bahaya) sama kayak sistem AI CCTV K3 yang udah ada, termasu
 
 - **AI melihat bahaya, bukan cuma orang.** Alat berat dan kendaraan bergerak, area cone dipindah-pindah. Zona yang ngikutin bahaya kayak gini gak mungkin digambar ulang manual terus-terusan.
 - **Tanpa CV**, zona bahaya cuma dijaga rambu, cone, dan mandor yang teriak. Nggak skala dan nggak personal.
-- **Alternatif tag-based** (UWB / BLE beacon geofence) butuh anchor tambahan per area, dan cuma tahu posisi tag. Sistemnya nggak bisa "lihat" orang yang nggak bawa tag. CV bisa lihat semua orang, termasuk yang nggak pakai helm, dan biasanya CCTV-nya udah ada di site.
+- **Alternatif tag-based** (UWB / BLE beacon geofence) butuh anchor tambahan per area, dan cuma tahu posisi tag. Sistemnya nggak bisa "lihat" orang yang nggak bawa tag. CV bisa lihat semua orang, termasuk yang nggak pakai helm. Kamera zona murah (±Rp300–600rb), CCTV yang udah ada bisa nambah cakupan buat eskalasi tanpa identitas.
 - **Identitas tanpa wajah.** Yang dikenali nomor helm, bukan muka. Ini inti framing "melindungi, bukan mengawasi".
 - **Pekerja yang pertama tahu.** Alert pertama ke helm pekerja (getar), bukan laporan ke atasan.
 
@@ -94,7 +94,7 @@ Status helm (`helmet_on/off`, `online/offline`) di-subscribe balik dari broker b
 - Kamera putus → reconnect otomatis + event `camera_down`.
 
 ### 5.2 Deteksi (orang + bahaya)
-- **Model:** Construction-Hazard-Detection (yihong1120), YOLO26 (ada juga checkpoint YOLO11). Lisensi **AGPL-3.0**. Dataset dari Roboflow, **lisensi dataset dicek dulu** sebelum dipakai.
+- **Model:** Construction-Hazard-Detection (yihong1120), YOLO26 (ada juga checkpoint YOLO11). Lisensi **AGPL-3.0**. Dataset Roboflow Universe: **CC BY 4.0** (dicek 2 Des), atribusi wajib.
 - **Kelas yang dipakai:** `Person`, `NO-Hardhat`, `Hardhat`, `machinery`, `vehicle`, `Safety Cone`. Kelas `Safety Vest`, `NO-Safety Vest`, `Mask`, `NO-Mask`, `utility pole` **diabaikan** (cek pelanggaran, bukan perlindungan).
 - **Usulan ukuran:** varian `s` (mAP50-95 0,60) kalau laptop demo ada GPU. Varian `n` (0,48) kalau CPU only, export ONNX/OpenVINO, `imgsz` 480–640.
 - **Usulan:** kalau kelas `Person` dari model ini kurang bagus dibanding YOLO COCO, fallback ke YOLO COCO buat orang (2 model, latency naik). Dites di eksplorasi Desember.

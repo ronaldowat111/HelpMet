@@ -1,6 +1,6 @@
 # Hardware Design — Helm HelpMet
 
-> Status: draft, disinkronin ke [[PRD Proposal]] v2 (1 Des 2026). Tam bakal elaborate.
+> Status: draft, disinkronin ke [[PRD Produk]] v3 + [[PRD Proposal]] v3 (2 Des 2026, dicek 3 Des di [[Audit 03 - Sinkronisasi PRD]]). Tam bakal elaborate.
 
 ## Yang sudah locked
 - Fitur inti: **getar** (satu pola), **deteksi benturan**, **deteksi helm sedang dipakai atau tidak**.
@@ -40,7 +40,7 @@
 ## Draft arsitektur (usulan, belum locked)
 
 ### Komponen
-Estimasi demo ±Rp120–140rb (harga perkiraan).
+Yang perlu dibeli buat demo ±Rp95–130rb (sebagian part udah punya, rincian di [[Electrical Design]]). Versi produk ±Rp240rb.
 
 | Bagian | Demo | Spec proposal (produk) |
 |---|---|---|
@@ -101,7 +101,8 @@ Trade-off power-save:
 ## Belum diputuskan
 - [ ] Feedback setelah tekan "I'm OK": getar pendek konfirmasi (berarti ada pola kedua) atau gak ada feedback? Catatan: pola getar alert tetap satu (PRD), ini cuma konfirmasi tombol
 - [ ] Fall detection: ikut Audit M4 (hitung di firmware dari FIFO, ≥ 1 kHz, DLPF ±260 Hz). Threshold impact (3 g vs 8–10 g) dan diam setelah jatuh (2 vs 5 detik) divalidasi di breadboard
-- [ ] Skema wiring & desain pod → [[Electrical Design]] (perlu disamain ke CAD v5)
+- [x] Skema wiring & desain pod → [[Electrical Design]] rev 0.2 udah ngikutin CAD v5 (SVG/PNG schematic masih rev 0.1, Audit 02 N6)
+- [ ] Self-test harian "boot pertama hari itu": helm gak punya jam, pemicunya masuk keputusan terbuka [[PRD Produk]] §15
 
 ## Catatan
 - 30 Nov: draft skematik + pin map + BOM ada di [[Electrical Design]] (pin map ngikutin spec sheet, minus LED & slide switch).

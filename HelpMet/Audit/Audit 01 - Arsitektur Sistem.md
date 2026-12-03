@@ -78,9 +78,9 @@ Arsitekturnya solid buat level hackathon: jalur alert dipisah dari dashboard, lo
 - [ ] **N1. Zona disimpan di koordinat pixel.** Kamera kesenggol / resolusi ganti → semua poligon meleset. **Fix:** simpan koordinat ternormalisasi + `camera_id` + snapshot referensi, kasih warning kalau kamera geser (feature match ke referensi).
 - [ ] **N2. Panas.** LiPo ada di lapisan paling luar, kena matahari. Shell helm di proyek Indonesia bisa 60–70 °C, udah di batas discharge LiPo. PETG mulai lembek ±80 °C. Cukup 1 kalimat di proposal (produk: ASA + celah ventilasi).
 - [ ] **N3. VHB di shell HDPE** (low surface energy) gak nempel tanpa primer (3M 94). Nambah 55–65 g ke helm bersertifikat juga bisa ditanya soal SNI/EN397. **Fix:** roadmap produk bilang "integrasi dengan OEM helm / suspensi".
-- [ ] **N4. `DICT_4X4_50`** = maksimal 30 helm per site. Oke buat MVP, tapi bilang di proposal kalau skala butuh dictionary lebih besar (berarti marker lebih besar juga).
+- [x] **N4. `DICT_4X4_50`** = maksimal 30 helm per site. Oke buat MVP, tapi bilang di proposal kalau skala butuh dictionary lebih besar (berarti marker lebih besar juga). · **Beres 2 Des lewat Audit 02 C4:** `DICT_4X4_250` ukuran fisik sama (koreksi: marker gak perlu lebih besar), salah baca ditahan voting + commissioning
 - [ ] **N5. Simpan BSSID** buat fast boot bikin roaming gak jalan di site yang AP-nya banyak.
-- [ ] **N6. Framing latency.** 500 ms cukup buat nyegah orang jalan masuk ke line of fire, tapi gak bisa bikin pekerja menghindar dari benda jatuh (jatuh dari 5 m ±1 detik). Pitch sebagai **pencegahan**, bukan menghindar, sebelum juri yang nanya.
+- [x] **N6. Framing latency.** (Beres: [[PRD Proposal]] §5 + §8, [[PRD Produk]] §3 "pencegahan, bukan menghindar") 500 ms cukup buat nyegah orang jalan masuk ke line of fire, tapi gak bisa bikin pekerja menghindar dari benda jatuh (jatuh dari 5 m ±1 detik). Pitch sebagai **pencegahan**, bukan menghindar, sebelum juri yang nanya.
 - [ ] **N7. Scope web buat 24 jam berat:** Docker + Prisma + auth + revisi zona + pairing + editor canvas, sambil HW dan CV juga dibangun. **Fix:** pairing di-seed, revisi P1, login ganti tombol "Aktifkan audio".
 
 ---

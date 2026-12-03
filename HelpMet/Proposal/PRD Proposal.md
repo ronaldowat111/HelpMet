@@ -1,7 +1,7 @@
 # PRD Proposal — HelpMet
 
 > Status: v3 (2 Des 2026), hasil wawancara + sesi sinkronisasi dengan Tam. Ini spec buat **dokumen proposal**, bukan produk.
-> **v3 (2 Des, resolve Audit 02):** yang disewain = helm lengkap milik HelpMet · kamera zona khusus (CCTV yang ada opsional) · log dipseudonimkan setelah shift, nama cuma di eskalasi · alat berat/kendaraan didemoin lewat video replay · getar 3 detik saat masuk + 1 detik tiap 10 detik · orang di kabin diabaikan, whitelist dihapus · commissioning pas helm masuk site, harian cukup self-test · pairing nama opsional · data dibuka pakai *struck-by*. Draft Proposal belum disamain (nunggu sesi proposal).
+> **v3 (2 Des, resolve Audit 02):** yang disewain = helm lengkap milik HelpMet · kamera zona khusus (CCTV yang ada opsional) · log dipseudonimkan setelah shift, nama cuma di eskalasi · alat berat/kendaraan didemoin lewat video replay · getar 3 detik saat masuk + 1 detik tiap 10 detik · orang di kabin diabaikan, whitelist dihapus · commissioning pas helm masuk site, harian cukup self-test · pairing nama opsional · data dibuka pakai *struck-by*. **Draft Proposal (3 Des):** C + D udah ngikutin v3. A + B masih versi lama (crane, "CCTV yang ada", Rp236rb, "langganan", buka pakai jatuh), lihat [[Audit 03 - Sinkronisasi PRD]] S1. E, F, G belum ditulis.
 > Draft proposal ([[Draft Proposal]]) ditulis ulang ngikutin dokumen ini. Kalau draft dan PRD beda, yang benar PRD.
 > Spec produk + interface contract: [[PRD Produk]]. Sumber: [[Hackvidia Guidebook]], [[Ide dan Keputusan]], [[AI Design]], [[Hardware Design]], [[Electrical Design]], [[Web Stack]], [[K3 Smart Helmet — Product Spec Sheet]], [[Audit 01 - Arsitektur Sistem]]
 > **v2 (1 Des):** zona dinamis crane (open-vocab / hazard tag) dihapus. Deteksi bahaya ngikutin model open source [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120). Pembeda HelpMet: alert langsung ke helm pekerja yang bersangkutan. Commissioning naik jadi fitur final.
@@ -45,7 +45,7 @@ Pesan ini harus **dibuktiin lewat desain di tiap bagian**, gak cuma ditulis di s
 | Pesan utama | Melindungi, bukan mengawasi |
 | Customer utama | **Kontraktor konstruksi menengah–besar.** Early adopter **dikosongin dulu** (di proposal maupun Lean Canvas), lihat §11. Gudang cuma disebut sebagai ekspansi di roadmap |
 | Revenue | **Sewa per helm per bulan** (hardware + software + perawatan + ganti baterai), hardware tetap punya HelpMet. **Nilai kontrak = jumlah helm × tarif/helm/bulan × lama kontrak (bulan) + biaya instalasi per site.** Angka tarif belum, dibahas di sesi bisnis khusus (lihat §11) |
-| Yang disewain | **Helm lengkap milik HelpMet** (Audit 02 C3): helm SNI + pod + marker, dirakit di pabrik, satu nomor helm = satu aset. Gak ada yang ditempel ke helm customer. Balik dan di-refurbish antar kontrak |
+| Yang disewain | **Helm lengkap milik HelpMet** (Audit 02 C3): helm SNI (dipasok produsen helm) + pod + marker, dirakit HelpMet tanpa bor cangkang, satu nomor helm = satu aset. Sertifikasi helm + pod bareng produsen pemasok, roadmap Produk (Audit 02 N10). Gak ada yang ditempel ke helm customer. Balik dan di-refurbish antar kontrak |
 | Aturan pakai di site | Semua orang yang masuk area kerja (termasuk pekerja subkon / mandor borongan) pakai **helm site HelpMet**, dibagi di gerbang. Helm pribadi gak dipakai di area kerja (Audit 02 M11) |
 | Kamera | **Kamera zona khusus** (Audit 02 C1): kamera murah ±Rp300–600rb, dipasang 3–4 m ngadep area bahaya, masuk biaya per site. CCTV yang udah ada **opsional** buat cakupan luas (cuma eskalasi tanpa identitas, karena marker gak kebaca dari 6–10 m) |
 | Cost structure | Dipisah dua (Audit 02 M10). **Per helm:** aset diamortisasi (elektronik ±Rp240rb + pack cadangan ±Rp60rb + helm SNI ±Rp100rb, ±24 bulan) · ganti baterai · cadangan rusak/hilang · refurbish antar kontrak. **Per site (one-off, ditutup biaya instalasi):** mini PC (±Rp3–6 jt) · AP / mesh · kamera zona · dock charger · instalasi + tarik. **Lainnya:** perawatan & support · lisensi detector komersial · pengembangan + demo/pilot. Batas bawah biaya per helm **±Rp30rb/helm/bulan** (lihat §7.7) |
@@ -155,7 +155,7 @@ Total 10 halaman teks. Bobot penilaian preliminary jadi patokan alokasi.
 - **Hitungan biaya per helm per bulan** (batas bawah tarif): hardware (240rb + 60rb + helm SNI 100rb) ÷ 24 bulan ±Rp16,7rb · ganti baterai (LiPo ±300–500 siklus, 2 pack/tahun) ±Rp10rb · cadangan rusak/hilang 10%/tahun dari Rp400rb ±Rp3,3rb · **total ±Rp30rb**.
 - **Biaya per site** (one-off, ditutup biaya instalasi): mini PC ±Rp3–6 jt · AP / mesh (gedung beton + besi butuh lebih dari 1 AP) · kamera zona ±Rp300–600rb per zona · dock charger · tenaga pasang + tarik.
 - **Manajemen risiko** (tabel, §8).
-- **Roadmap:** prototype (Des–Jan, eksplorasi, gak dibawa ke final) → MVP Hacking Day → pilot 1 site konstruksi (multi-kamera, kalibrasi jarak dalam meter) → produk (PCB custom, IP54, integrasi produsen helm, alarm area, ekspansi ke gudang).
+- **Roadmap:** prototype (Des–Jan, eksplorasi, gak dibawa ke final) → MVP Hacking Day → pilot 1 site konstruksi (multi-kamera, kalibrasi jarak dalam meter) → produk (PCB custom, IP54, **sertifikasi helm + pod bareng produsen helm pemasok** (Audit 02 N10), alarm area, ekspansi ke gudang).
 - **Dampak + metrik pilot:** kejadian masuk zona per minggu (turun), waktu di zona, % helm aktif dipakai, waktu respons eskalasi. **Bukan** jumlah pelanggaran.
 - **Tabel konsistensi dengan Lean Canvas.**
 
@@ -196,10 +196,14 @@ Wireframe **gak boleh** nampilin: foto wajah, galeri gambar pelanggaran, ranking
 | Fakta | Angka | Sumber | Status |
 |---|---|---|---|
 | Kecelakaan kerja 2022 → 2023 | 298.137 → 370.747 | Kemnaker (via BPJS/Kontan) | Verifikasi ke sumber primer |
-| Kecelakaan kerja 2025 | 319.224 klaim, 9.834 meninggal, 4.133 cacat | Menaker via Antara | Verifikasi |
-| BPJS 2024 | ±141 ribu kasus | BPJS Ketenagakerjaan | Beda metode dengan Kemnaker. Pilih satu seri, jangan dicampur |
+| Kecelakaan kerja 2025 | 319.224 klaim, 9.834 meninggal, 4.133 cacat · ±28% lalu lintas | Draft B: BPJS Ketenagakerjaan via Antara (2026) | **Dipakai di draft B.** Verifikasi |
+| Kecelakaan kerja 2024 | **462.241** (draft B, Kontan 2025) vs **±141 ribu** (catatan lama, BPJS) | Kontan / BPJS | ⚠️ **Bentrok** (Audit 03 S6). Cek angka mana yang satu seri sama 319.224 sebelum dipakai |
+| Konstruksi AS 2024 | 1.034 kematian, 389 jatuh (95,9% ke level lebih rendah), 48,8% kematian jatuh industri swasta | BLS (2026) | **Dipakai di draft B** |
+| Fatal Four | 65% cedera fatal 2011–2021, *struck-by* 53,1% cedera nonfatal kelompok itu | Harris dkk. (2023) | **Dipakai di draft B.** Ini angka *struck-by* yang dicari (Audit 02 M3) |
+| Gangguan dengar pekerja konstruksi | 23% (vs 20% semua industri), 26.653 audiogram | NIOSH, Masterson & Themann (2025) | **Dipakai di draft B + C.5** |
+| Rasio pengawas | 1:3.800, 268 spesialis K3 dari 1.366 | BCA Sekuritas / Antara (2026) | **Dipakai di draft B** |
 | Porsi konstruksi | ±32% (2018), 31,9% (2015) | Kemnaker via Republika / jurnal | Data lama, cari yang lebih baru |
-| Penyebab di konstruksi | Jatuh 26%, terbentur 12%, tertimpa 9% (2015) | Kemnaker via Republika | Data lama |
+| Penyebab di konstruksi | Jatuh 26%, terbentur 12%, tertimpa 9% (2015) | Kemnaker via Republika (draft B: via Suara.com) | Data lama, disebut di draft B sebagai rujukan terakhir |
 | Global | Jatuh ±33–39%, tertimpa / tertabrak benda ±9–11% kematian konstruksi | OSHA / CPWR | Pakai satu tahun yang jelas. Cari porsi *struck-by vehicle/equipment* |
 | Model deteksi | mAP50-95 0,48 (n) – 0,67 (x), validasi | Model card yihong1120 | Angka pembuat, bukan uji kami |
 
@@ -215,12 +219,14 @@ Minta izin buat dikutip (boleh anonim, cukup jabatan). Satu kutipan masuk §7.2,
 ## 11. Yang masih terbuka
 
 - [ ] **Nama tim + anggota** (cover)
-- [ ] **Harga sewa per helm per bulan.** Sesi bisnis khusus. Model & rumus kontrak udah locked (§4), cost floor ±Rp25rb/helm/bulan (§7.7). Yang belum: angka tarif, biaya instalasi per site, **minimal lama kontrak** (usulan: 3 bulan, biar setup gak rugi di kontrak pendek), **tier diskon** jumlah helm / kontrak panjang, harga mini PC + AP (belum ada di dokumen). Harga harus sama di Lean Canvas
+- [ ] **Harga sewa per helm per bulan.** Sesi bisnis khusus. Model & rumus kontrak udah locked (§4), cost floor ±Rp30rb/helm/bulan (§7.7). Yang belum: angka tarif, biaya instalasi per site, **minimal lama kontrak** (usulan: 3 bulan, biar setup gak rugi di kontrak pendek), **tier diskon** jumlah helm / kontrak panjang, harga mini PC + AP (belum ada di dokumen). Harga harus sama di Lean Canvas
 - [ ] **Lean Canvas (FigJam) masih pakai model jual.** Revenue Streams diganti jadi sewa helm lengkap per helm/bulan + instalasi. Cost Structure: per helm (±Rp240rb elektronik + helm SNI) vs per site (mini PC, AP/mesh, **kamera zona**, dock), hapus "sensor suhu" (gak ada di BOM), tambah refurbish antar kontrak, pack cadangan, lisensi detector, akuisisi customer. UVP "proyek kecil" vs customer "menengah-besar" disamain
 - [x] **Prop demo live alat berat / kendaraan.** Diputusin 2 Des (Audit 02 M8): alat berat + kendaraan = video replay di proposal. Tes prop RC di Desember tetap boleh, tapi proposal gak janjiin live
 - [x] **Lisensi dataset Roboflow.** Dicek 2 Des: CC BY 4.0 (universe.roboflow.com/object-detection-qn97p/construction-hazard-detection). Atribusi masuk daftar pustaka
-- [ ] **N10 SNI + N11 judul** (Audit 02): dibahas di sesi proposal
-- [ ] Metrik target deteksi bahaya (usulan: recall cone / alat berat / kendaraan ≥ 90% di skenario demo)
+- [x] **N10 SNI** (Audit 02): helm SNI dari produsen pemasok, dirakit HelpMet tanpa bor cangkang, sertifikasi helm + pod bareng produsen itu (roadmap Produk). 2 Des
+- [ ] **N11 judul** (Audit 02): dibahas di sesi proposal
+- [ ] Metrik target deteksi bahaya (usulan: recall cone / alat berat / kendaraan ≥ 90% di skenario demo). **Draft D.6 udah nulis ≥ 90% sebagai target**: lock, atau tandai usulan di draft (Audit 03 S7)
+- [ ] **Draft A + B disamain ke v3 di Google Doc** (Audit 03 S1): hapus crane / beban gantung, ganti "CCTV yang ada" → kamera zona, Rp236rb → ±Rp240rb + helm SNI, "langganan" → sewa helm lengkap, buka data pakai *struck-by*
 - [ ] Kompetitor komersial spesifik yang mau disebut namanya (selain proyek yihong1120)
 - [ ] Calon mitra pilot (kalau ada)
 - [ ] **Early adopter.** Sengaja dikosongin dulu (2 Des), di proposal dan di sticky Early Adopters Lean Canvas. Jangan diisi sebelum tim mutusin

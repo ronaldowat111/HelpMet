@@ -1,8 +1,8 @@
 # Ide & Keputusan — Hackvidia 11.0
 
 ## Arah sekarang: K3 smart helmet (HelpMet)
-- Masalah: keselamatan kerja (K3) di konstruksi / gudang.
-- Solusi: CCTV deteksi area tidak aman, kasih alert kalau ada pekerja di bawahnya. Alert diterima lewat smart helmet.
+- Masalah: keselamatan kerja (K3) di konstruksi (gudang = ekspansi roadmap).
+- Solusi: kamera zona + AI deteksi bahaya (zona gambar, area cone, alat berat, kendaraan), kasih alert kalau ada pekerja di dalamnya. Alert diterima lewat smart helmet milik pekerja itu.
 - Subtema: **AI for Health & Wellbeing**. Framing: melindungi pekerja, bukan mengawasi/memata-matai.
 - Identifikasi pekerja: nomor helm pakai **ArUco marker** + tracking. Matching IMU ditunda. (Concern awal: marker warna/visual punya blind spot.)
 - Alert di helm: **satu pola getar**.
@@ -13,7 +13,7 @@
 ### Keputusan sinkronisasi (1 Des 2026)
 Detail di [[PRD Proposal]] v2.
 - **Customer:** kontraktor konstruksi menengah–besar. Gudang = ekspansi roadmap.
-- **Deteksi bahaya:** model open source [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120, AGPL-3.0), satu model. Aturan di final (P0, live): zona gambar · area safety cone · dekat alat berat · dekat kendaraan → helm getar. Orang tanpa helm → eskalasi ke petugas K3.
+- **Deteksi bahaya:** model open source [Construction-Hazard-Detection](https://huggingface.co/yihong1120/Construction-Hazard-Detection) (yihong1120, AGPL-3.0), satu model. Aturan di final (P0; 2 Des: alat berat + kendaraan didemoin lewat video replay): zona gambar · area safety cone · dekat alat berat · dekat kendaraan → helm getar. Orang tanpa helm → eskalasi ke petugas K3.
 - **Pembeda:** persepsinya sama kayak AI CCTV K3 yang ada. Bedanya alert dikirim ke helm pekerja yang bersangkutan, dan gak ada gambar pelanggaran yang disimpan (biar gak terkesan menghakimi).
 - **Zona dinamis crane / beban gantung:** dihapus (hazard tag dan open-vocab).
 - **Commissioning awal shift:** dibangun di final. (2 Des: pindah ke pas helm masuk site, lihat bawah)

@@ -1,6 +1,6 @@
 # PRD Produk — HelpMet
 
-> Status: v2 (1 Des 2026). Gabungan [[Hardware Design]], [[Electrical Design]], [[AI Design]], [[Web Stack]], [[K3 Smart Helmet — Product Spec Sheet]], ditambah keputusan di [[PRD Proposal]] v2 dan temuan [[Audit 01 - Arsitektur Sistem]].
+> Status: v3 (2 Des 2026, dicek ulang 3 Des di [[Audit 03 - Sinkronisasi PRD]]). Gabungan [[Hardware Design]], [[Electrical Design]], [[AI Design]], [[Web Stack]], [[K3 Smart Helmet — Product Spec Sheet]], ditambah keputusan di [[PRD Proposal]] v3 dan temuan [[Audit 01 - Arsitektur Sistem]] + [[Audit 02 - Produk, Bisnis & Konsistensi]].
 > **Ini sumber kebenaran spec produk + interface contract (Audit C4).** Kalau dokumen lain beda, yang benar dokumen ini. Detail teknis (pin map, wiring, skema Prisma, hitungan lengkap) tetap di dokumen sumber, di sini cuma ringkasannya.
 > Cara nulis proposal ada di [[PRD Proposal]]. Tanda **Usulan** = belum locked.
 > **v3 (2 Des, resolve Audit 02):** helm lengkap milik HelpMet · kamera zona khusus · getar 3 detik masuk + 1 detik tiap 10 detik, timeout heartbeat 3 detik · operator di kabin diabaikan, whitelist dihapus · radius alat berat dari sisi terpanjang bbox + median · commissioning pas helm masuk site + self-test harian · pairing nama opsional, nama cuma di eskalasi, log dipseudonimkan setelah shift · dataset CC BY 4.0.
@@ -98,7 +98,7 @@ Tiga komponen: **CV server**, **helm HelpMet**, **dashboard petugas K3**. Semua 
 |---|---|---|
 | **Getar di zona** | Heartbeat pertama `helm/{id}/alert` → getar **3 detik**. Selama heartbeat masih datang → getar **1 detik tiap 10 detik**. > 3 detik tanpa heartbeat = udah keluar, pola direset. Duty PWM ≈ 3.0 / VBAT biar getaran konsisten dari pack penuh sampai mau habis | — |
 | **Commissioning** | `test_buzz` di `helm/{id}/cmd` → getar sekali → pekerja tekan tombol. Pas helm masuk site / habis servis | `ack` (+`cid`) |
-| **Self-test harian** | Boot pertama hari itu → getar sekali → pekerja tekan tombol. Gak butuh kamera | `ack` (+`cid: "selftest"`) |
+| **Self-test harian** | Boot pertama hari itu → getar sekali → pekerja tekan tombol. Gak butuh kamera. Pemicunya belum fix (helm gak punya jam, §15) | `ack` (+`cid: "selftest"`) |
 | **Benturan** (benda jatuh kena helm) | Lonjakan \|a\| di atas threshold → eskalasi langsung ke petugas K3. Pekerja bisa tekan 1× = `ok` (dashboard tandai "pekerja bilang OK") | `impact` (peak g) → `ok` |
 | **Pekerja jatuh** | Free-fall (\|a\| < 0,4 g > 250 ms) → impact → diam. Dihitung di firmware dari FIFO (jangan andelin interrupt free-fall MPU6050, Audit M4). Habis itu countdown SOS 10 detik | `fall` → `sos` / `ok` |
 | **Helm jatuh vs orang jatuh** | Habis "jatuh", IR langsung baca gak dipakai → kemungkinan helmnya yang jatuh. Dashboard tandai beda | `fall` + `helmet_off` |
@@ -217,6 +217,7 @@ Model: AGPL-3.0, kredit ke yihong1120. Dataset Roboflow Universe "Construction-H
 | Jarak | Hitam 6 cm | Hitam 10 cm | Hitam 12 cm |
 |---|---|---|---|
 | 3 m | ~27 px ⚠️ | ~46 px ✅ | ~55 px ✅ |
+| 4 m | ~21 px ❌ | ~34 px ✅ | ~41 px ✅ |
 | 5 m | ~16 px ❌ | ~27 px ⚠️ | ~33 px ✅ |
 | 8 m | ~10 px ❌ | ~17 px ❌ | ~21 px ❌ |
 
@@ -260,9 +261,9 @@ Kalau mepet, debounce masuk diturunin ke 1 frame. Estimasi frame di atas buat we
 
 Gak boleh ada: foto wajah, galeri / snapshot pelanggaran, ranking/skor pelanggaran per pekerja, apa pun yang kesannya "rapor" pekerja.
 
-**Model data:** `User` · `Worker` · `Helmet` (id = nomor ArUco, state terakhir) · `Pairing` (helm ↔ pekerja, opsional, aktif kalau `endAt` null, **dihapus di akhir shift**) · `Zone` + `ZoneRevision` · `Setting` (key `rules`) · `Commission` (cid, helm, buzzAckAt, markerOkAt, result) · `Event` (ts, type, source, helmetId, zoneId, aid, severity, payload, handledAt/By). Time-to-ACK dihitung dari `Event` dengan `aid` sama. Skema lengkap di [[Web Stack]].
+**Model data:** `User` · `Worker` · `Helmet` (id = nomor ArUco, state terakhir) · `Pairing` (helm ↔ pekerja, opsional, aktif kalau `endAt` null, **dihapus di akhir shift**) · `Zone` + `ZoneRevision` · `Setting` (key `rules`) · `Commission` (cid, helm, buzzAckAt, markerOkAt, result; **gak ada worker**, commissioning itu per helm) · `Event` (ts, type, source, helmetId, zoneId, aid, severity, payload, handledAt/By). Time-to-ACK dihitung dari `Event` dengan `aid` sama. Skema lengkap di [[Web Stack]].
 
-**REST** (`/api`, semua butuh session kecuali login): `auth/login|logout` · `me` · CRUD `zones` (→ publish retained) + `zones/:id/revisions` · `rules` (GET/PUT → publish retained) · `helmets` · `helmets/:id/commission` · `workers` · `pairings` · `events?from&to&type&helmetId` · `events/:id/handle` · `stream` (proxy MJPEG) · `snapshot`.
+**REST** (`/api`, semua butuh session kecuali login): `auth/login|logout` · `me` · CRUD `zones` (→ publish retained) + `zones/:id/revisions` · `rules` (GET/PUT → publish retained) · `helmets` · `helmets/:id/commission` · `workers` · `pairings` · `events?from&to&type&zoneId` (gak ada filter per helm/pekerja, §11) · `events/:id/handle` · `stream` (proxy MJPEG) · `snapshot`.
 
 **Socket.IO:** `event:new` · `escalation` · `helmet:update` · `tracks` · `zones_auto` · `health` · `zones:update` · `rules:update` · `commission:update`.
 
@@ -414,3 +415,5 @@ Sumber kebenaran zona + aturan = DB backend (ada histori). CV stateless. Belum a
 - [ ] Feedback getar pendek setelah tekan tombol "OK" (bukan pola alert kedua)?
 - [ ] `impact` tanpa jatuh: cukup eskalasi + tombol `ok` (sekarang), atau ikut countdown SOS 10 detik kayak `fall`? (Audit 02 M6)
 - [ ] Boleh bawa pod/helm yang udah dirakit ke Hacking Day? Email panitia sekarang (Audit M7)
+- [ ] **Siapa yang mulai self-test harian?** Helm gak punya jam (gak ada RTC, gak ada NTP di LAN), jadi gak tahu "boot pertama hari itu", dan ganti pack = reboot. Usulan: backend (punya jam) kirim `test_buzz` dengan `cid: "selftest"` pas helm `online` pertama kali hari itu (Audit 03 S8)
+- [ ] **Kapan "akhir shift"?** Pairing dihapus di akhir shift, tapi belum ada pemicunya. Usulan: jam akhir shift di `Setting`, atau tombol "Tutup shift" di dashboard (Audit 03 S9)

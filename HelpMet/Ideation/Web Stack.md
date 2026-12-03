@@ -1,6 +1,6 @@
 # Web Stack — Dashboard Petugas K3
 
-> Status: v2 (1 Des 2026), disinkronin ke [[PRD Proposal]] v2. Keputusan di bawah udah dipilih tim; yang ditandai **Usulan** masih boleh diubah.
+> Status: v3 (2 Des 2026), disinkronin ke [[PRD Produk]] v3 + [[PRD Proposal]] v3 (dicek 3 Des, [[Audit 03 - Sinkronisasi PRD]]). Keputusan di bawah udah dipilih tim; yang ditandai **Usulan** masih boleh diubah.
 > Terkait: [[AI Design]] (kontrak MQTT/HTTP CV), [[Hardware Design]], [[K3 Smart Helmet — Product Spec Sheet]]
 > **v3 (2 Des, Audit 02):** commissioning pindah ke pas helm masuk site + self-test harian · pairing nama opsional, `Pairing` dihapus di akhir shift (pseudonimisasi) · nama cuma di banner eskalasi · whitelist `authorizedIds` dihapus.
 > **v2:** tambah commissioning awal shift (P0), halaman Aturan bahaya (cone, alat berat, kendaraan, tanpa helm), zona otomatis dari CV. Gak ada gambar kejadian yang disimpan.
@@ -82,7 +82,7 @@
 | Tracks 5 Hz | MQTT `site/cv/tracks` → Socket.IO `tracks` (cuma diteruskan) | **Tidak** |
 | Zona otomatis 5 Hz | MQTT `site/cv/zones_auto` (cone, alat berat, kendaraan) → Socket.IO `zones_auto` (cuma diteruskan) | **Tidak** |
 | Aturan bahaya | UI → REST → DB → publish retained `site/config/rules` → CV reload | Ya |
-| Commissioning | UI → REST → backend publish `helm/{id}/cmd` (`test_buzz`) + `site/cv/commission` → tunggu `ack` (dengan `cid`) dari helm + `commission_marker_ok` dari CV → Socket.IO `commission:update`. Dijalanin pas helm masuk site / habis servis. Self-test harian: helm kirim `ack` dengan `cid: "selftest"` habis boot pertama hari itu | Ya (hasil per helm + self-test hari ini) |
+| Commissioning | UI → REST → backend publish `helm/{id}/cmd` (`test_buzz`) + `site/cv/commission` → tunggu `ack` (dengan `cid`) dari helm + `commission_marker_ok` dari CV → Socket.IO `commission:update`. Dijalanin pas helm masuk site / habis servis. Self-test harian: helm kirim `ack` dengan `cid: "selftest"` habis boot pertama hari itu (pemicu belum fix karena helm gak punya jam, lihat [[PRD Produk]] §15) | Ya (hasil per helm + self-test hari ini) |
 | Health CV | MQTT retained `site/cv/health` → Socket.IO `health`; backend set `stale` kalau > 3 detik gak ada, lalu bikin event `cv_down` (source `system`) | State terakhir + event `cv_down` |
 | Status helm | `helm/+/status` (LWT), `helm/+/telemetry`, `helm/+/event` → update tabel `Helmet` → Socket.IO `helmet:update` | State terakhir + event penting |
 | Zona | Simpan di UI → REST → DB + `ZoneRevision` → publish retained `site/config/zones` → CV reload | Ya, dengan histori |
@@ -115,7 +115,7 @@ model ZoneRevision{ id Int @id @default(autoincrement()); zoneId String; snapsho
 
 model Setting     { key String @id; value Json; updatedAt DateTime @updatedAt }   // key "rules" = isi site/config/rules
 
-model Commission  { id Int @id @default(autoincrement()); cid String @unique; helmetId Int; workerId Int?
+model Commission  { id Int @id @default(autoincrement()); cid String @unique; helmetId Int   // per helm, gak nyimpen pekerja (Audit 03 S3)
                     startedAt DateTime @default(now()); buzzAckAt DateTime?; markerOkAt DateTime?
                     result String @default("pending") }                              // pending | pass | fail
 

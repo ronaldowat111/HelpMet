@@ -15,7 +15,7 @@ Architecture audits live in `HelpMet/Audit/`: `Audit Index.md` lists them; each 
 - `HelpMet/` — Obsidian vault (context + ideation notes)
 - `hardware/` — helmet firmware & physical design
 - `ai/` — CCTV computer vision
-- `web/` — dashboard / web app (stack not decided)
+- `web/` — K3 officer dashboard (React + Vite / Express + Socket.IO / Prisma + SQLite, see `Web Stack.md`)
 
 ## Owner
 Tam (CS student at Binus). Communicates casually in Indonesian-English mix, prefers direct, informal replies. He's the team's hardware / signal-processing person.
@@ -23,9 +23,10 @@ Tam (CS student at Binus). Communicates casually in Indonesian-English mix, pref
 ## The idea: K3 smart helmet (HelpMet)
 - **Problem:** work safety (K3) in construction (warehousing = roadmap expansion) — workers walking into unsafe areas.
 - **Subtheme:** AI for Health & Wellbeing. Framing: *protect* workers, not surveil them. No violation images are stored.
-- **System:** CCTV + computer vision (open-source model yihong1120/Construction-Hazard-Detection) detects hazards — drawn zones, safety-cone areas, heavy machinery, vehicles — and alerts when a worker is inside one; the alert goes to that worker's smart helmet. People without a hard hat are escalated to the K3 officer. Source of truth for proposal decisions: `HelpMet/Proposal/PRD Proposal.md`.
+- **System:** dedicated zone cameras (3–4 m; existing CCTV optional, escalation only) + computer vision (open-source model yihong1120/Construction-Hazard-Detection) detects hazards — drawn zones, safety-cone areas, heavy machinery, vehicles — and alerts when a worker is inside one; the alert goes to that worker's smart helmet. People without a hard hat are escalated to the K3 officer. Source of truth for proposal decisions: `HelpMet/Proposal/PRD Proposal.md`; for product spec + interface contract: `HelpMet/PRD Produk.md`.
 - **Worker identification:** ArUco marker (helmet number) + tracking. IMU matching left for later.
-- **Helmet alert:** a single vibration pattern.
+- **Helmet alert:** a single vibration pattern (3 s on zone entry, then 1 s every 10 s while still inside).
+- **Business model:** rent complete HelpMet-owned helmets per helmet per month + per-site install fee.
 - **Core helmet features (locked):** vibrate, impact detection, detect whether the helmet is being worn.
 - **Power:** hot-swappable ~500 mAh battery pack. Supercap dropped (pack swap might reboot the helmet).
 - **Form factor:** pod as small as possible; the pack forms the pod's outer layer; button pressed from the back.

@@ -14,7 +14,7 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
 3. Narasi "melindungi, bukan mengawasi" bocor di data model: log per nama pekerja + `no_helmet_in_zone` + `dwell_long` itu, secara teknis, sistem pelaporan pelanggaran.
 4. [[Draft Proposal]] masih versi lama (crane, COCO, pola getar kedua, alarm area). Kalau dikirim kayak gini, langsung kontradiksi sama Lean Canvas, video, dan final (konsistensi = 10% nilai final).
 
-> **Sesi resolve 2 Des (diskusi dengan Tam):** keputusan udah ditulis ke [[PRD Proposal]] v3, [[PRD Produk]] v3, [[AI Design]], [[Web Stack]], [[Hardware Design]], Spec Sheet, [[Ide dan Keputusan]]. **[[Draft Proposal]] belum disamain**, nunggu sesi proposal (bareng N10, N11). Yang masih open: C2 + M4 (tes Desember), N6 (export Fusion), N10, N11.
+> **Sesi resolve 2 Des (diskusi dengan Tam):** keputusan udah ditulis ke [[PRD Proposal]] v3, [[PRD Produk]] v3, [[AI Design]], [[Web Stack]], [[Hardware Design]], Spec Sheet, [[Ide dan Keputusan]]. **[[Draft Proposal]]:** C + D udah ngikutin v3 (2–3 Des). A + B masih versi lama, ditrack di [[Audit 03 - Sinkronisasi PRD]] S1. Yang masih open: C2 + M4 (tes Desember), N6 (export Fusion), N11. N10 beres di sesi proposal 2 Des.
 
 ---
 
@@ -152,7 +152,7 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
 - [x] **N7. `dwell_long`** (beres 2 Des: log + feed aja, bukan eskalasi, di semua dokumen)**:** [[PRD Produk]] severity `warn`, [[AI Design]] "ke petugas K3", [[Web Stack]] gak masuk daftar eskalasi. Plus ini salah satu yang bikin kesan "ngawasin" (C5). Saran: log aja, bukan eskalasi.
 - [x] **N8. Heartbeat QoS 0 + timeout 1 detik di WiFi ramai** (beres 2 Des: timeout naik ke 3 detik, `ttl_ms` 3000, karena motor udah gak nyala terus sejak M1)**:** 5 heartbeat hilang berturut-turut = getar putus-putus padahal masih di zona. Pekerja bisa ngira udah aman. Pertimbangin timeout 1,5 detik atau toleransi; ukur packet loss di venue (Audit 01 M6).
 - [x] **N9. Open question Spec Sheet masih "tanya di Technical Meeting"** (teks Spec Sheet udah diganti 2 Des; email-nya sendiri tetap tugas tim, lihat Audit 01 M7) soal bawa hardware rakitan, padahal Audit 01 M7 bilang email panitia sekarang. Technical Meeting 18 Jan, 11 hari sebelum final, terlalu mepet kalau jawabannya "gak boleh".
-- [ ] **N10. SNI:** nempel pod 55–65 g + stiker besar di helm bersertifikat bisa dipertanyakan (modifikasi APD). Kalau ambil saran C3 (helm lengkap milik HelpMet), tulis rencana sertifikasi/kerja sama produsen helm di roadmap. *(2 Des: C3 udah ambil helm lengkap. Ditunda ke sesi proposal)*
+- [x] **N10. SNI:** nempel pod 55–65 g + stiker besar di helm bersertifikat bisa dipertanyakan (modifikasi APD). Kalau ambil saran C3 (helm lengkap milik HelpMet), tulis rencana sertifikasi/kerja sama produsen helm di roadmap. *(2 Des: C3 udah ambil helm lengkap. Ditunda ke sesi proposal)* · **Diselesaikan (2 Des, sesi proposal):** helm SNI dipasok produsen helm, dirakit HelpMet tanpa bor cangkang. Sertifikasi helm + pod bareng produsen pemasok itu, masuk roadmap tahap Produk. Ditulis di Draft Proposal bagian C (C.1, C.5). Roadmap (G.2) belum ditulis, masukin pas nulis bagian itu
 - [ ] **N11. Kesan judul** *(2 Des: ditunda ke sesi proposal)***:** "Helm Proyek Pintar Berbasis Computer Vision" kedengeran kayak produk hardware. Tema lomba soal AI. Pertimbangin judul yang naruh AI + manusia di depan, mis. "HelpMet: AI yang Melihat Bahaya dan Memberi Tahu Pekerja yang Tepat".
 
 ---
@@ -181,7 +181,7 @@ Arsitekturnya udah rapi (Audit 01 banyak yang beres). Masalahnya sekarang pindah
 ## Prioritas sebelum 6 Des
 
 1. [x] Putusin **apa yang disewain** (C3: helm lengkap) dan **kamera apa yang dipakai** (C1: kamera zona). 2 Des.
-2. [x] Tulis ulang [[Draft Proposal]] ke v2 (C6). **Belum disamain ke keputusan 2 Des** (C1, C3, C5, M1, M5, M8, M10, M11): [TANYA] di draft udah kejawab di [[PRD Proposal]] v3, tinggal ditulis di sesi proposal.
+2. [x] Tulis ulang [[Draft Proposal]] ke v2 (C6). C + D udah disamain ke keputusan 2 Des. **A + B belum** (lihat [[Audit 03 - Sinkronisasi PRD]] S1).
 3. [x] Cek lisensi dataset Roboflow (M9): CC BY 4.0. 2 Des.
 4. [ ] Samain Lean Canvas **setelah** proposal final.
 5. [ ] Email panitia soal hardware rakitan (N9 / Audit 01 M7).
